@@ -164,6 +164,10 @@ type SendRequestExtra struct {
 	Meta *types.MsgMetaInfo
 	// use this only if you know what you are doing
 	AdditionalNodes *[]waBinary.Node
+	// How long a live location stays shared. When set on a live location message,
+	// it becomes the `duration` attribute (in seconds) of the <enc> node, as in the
+	// official client. Ignored by every other message type.
+	LiveLocationDuration time.Duration
 }
 
 // SendMessage sends the given message.
@@ -370,6 +374,7 @@ func (cli *Client) SendMessage(ctx context.Context, to types.JID, message *waE2E
 	if req.AdditionalNodes != nil {
 		extraParams.additionalNodes = req.AdditionalNodes
 	}
+	extraParams.liveLocationDuration = req.LiveLocationDuration
 
 	resp.Sender = ownID
 
@@ -755,6 +760,8 @@ type nodeExtraParams struct {
 	additionalNodes *[]waBinary.Node
 	addressingMode  types.AddressingMode
 	peerRecipientPN types.JID
+	// liveLocationDuration is copied from SendRequestExtra.LiveLocationDuration.
+	liveLocationDuration time.Duration
 }
 
 func (cli *Client) sendGroup(
@@ -814,8 +821,8 @@ func (cli *Client) sendGroup(
 		Content: ciphertext,
 		Attrs:   waBinary.Attrs{"v": "2", "type": "skmsg"},
 	}
-	if mediaType := getMediaTypeFromMessage(message); mediaType != "" {
-		skMsg.Attrs["mediatype"] = mediaType
+	for k, v := range encMediaAttrs(message, extraParams.liveLocationDuration) {
+		skMsg.Attrs[k] = v
 	}
 	node.Content = append(node.GetChildren(), skMsg)
 	if cli.shouldIncludeReportingToken(message) && message.GetMessageContextInfo().GetMessageSecret() != nil {
@@ -913,6 +920,14 @@ func (cli *Client) sendDM(
 
 func getTypeFromMessage(msg *waE2E.Message) string {
 	switch {
+	case msg.SpoilerMessage != nil:
+		return getTypeFromMessage(msg.SpoilerMessage.Message)
+	case msg.AssociatedChildMessage != nil:
+		return getTypeFromMessage(msg.AssociatedChildMessage.Message)
+	case msg.GroupMentionedMessage != nil:
+		return getTypeFromMessage(msg.GroupMentionedMessage.Message)
+	case msg.DeviceSentMessage != nil:
+		return getTypeFromMessage(msg.DeviceSentMessage.Message)
 	case msg.ViewOnceMessage != nil:
 		return getTypeFromMessage(msg.ViewOnceMessage.Message)
 	case msg.GroupStatusMessageV2 != nil:
@@ -933,6 +948,8 @@ func getTypeFromMessage(msg *waE2E.Message) string {
 		return getTypeFromMessage(msg.QuestionReplyMessage.Message)
 	case msg.ReactionMessage != nil, msg.EncReactionMessage != nil:
 		return "reaction"
+	case msg.EventMessage != nil, msg.EncEventResponseMessage != nil, isEventEdit(msg):
+		return "event"
 	case getPollCreation(msg) != nil, msg.PollUpdateMessage != nil:
 		return "poll"
 	case getMediaTypeFromMessage(msg) != "":
@@ -946,6 +963,14 @@ func getTypeFromMessage(msg *waE2E.Message) string {
 
 func getMediaTypeFromMessage(msg *waE2E.Message) string {
 	switch {
+	case msg.SpoilerMessage != nil:
+		return getMediaTypeFromMessage(msg.SpoilerMessage.Message)
+	case msg.AssociatedChildMessage != nil:
+		return getMediaTypeFromMessage(msg.AssociatedChildMessage.Message)
+	case msg.GroupMentionedMessage != nil:
+		return getMediaTypeFromMessage(msg.GroupMentionedMessage.Message)
+	case msg.DeviceSentMessage != nil:
+		return getMediaTypeFromMessage(msg.DeviceSentMessage.Message)
 	case msg.ViewOnceMessage != nil:
 		return getMediaTypeFromMessage(msg.ViewOnceMessage.Message)
 	case msg.GroupStatusMessageV2 != nil:
@@ -965,6 +990,16 @@ func getMediaTypeFromMessage(msg *waE2E.Message) string {
 	case msg.QuestionReplyMessage != nil:
 		return getMediaTypeFromMessage(msg.QuestionReplyMessage.Message)
 	case msg.ExtendedTextMessage != nil && msg.ExtendedTextMessage.Title != nil:
+		return "url"
+	case msg.PtvMessage != nil:
+		return "ptv"
+	case msg.AlbumMessage != nil:
+		return "collection"
+	case msg.StickerPackMessage != nil:
+		return "sticker_pack"
+	case msg.LocationMessage != nil && msg.LocationMessage.GetIsLive(), msg.LiveLocationMessage != nil:
+		return "livelocation"
+	case msg.GroupInviteMessage != nil:
 		return "url"
 	case msg.ImageMessage != nil:
 		return "image"
@@ -1003,6 +1038,105 @@ func getMediaTypeFromMessage(msg *waE2E.Message) string {
 	default:
 		return ""
 	}
+}
+
+// isEventEdit reports whether msg is the encrypted edit of an event.
+func isEventEdit(msg *waE2E.Message) bool {
+	return msg.GetSecretEncryptedMessage().GetSecretEncType() == waE2E.SecretEncryptedMessage_EVENT_EDIT
+}
+
+// encMediaAttrs returns the attributes that describe the media on the <enc> node:
+// `mediatype` and, for a live location, `duration` in seconds.
+func encMediaAttrs(msg *waE2E.Message, liveLocationDuration time.Duration) waBinary.Attrs {
+	attrs := waBinary.Attrs{}
+	mediaType := getMediaTypeFromMessage(msg)
+	if mediaType == "" {
+		return attrs
+	}
+	attrs["mediatype"] = mediaType
+	if mediaType == "livelocation" && liveLocationDuration > 0 {
+		attrs["duration"] = strconv.FormatInt(int64(liveLocationDuration/time.Second), 10)
+	}
+	return attrs
+}
+
+// isViewOnceMessage reports whether msg carries a view-once media, in any of
+// the three wrappers the official client uses.
+func isViewOnceMessage(msg *waE2E.Message) bool {
+	switch {
+	case msg == nil:
+		return false
+	case msg.ViewOnceMessage != nil, msg.ViewOnceMessageV2 != nil, msg.ViewOnceMessageV2Extension != nil:
+		return true
+	case msg.EphemeralMessage != nil:
+		return isViewOnceMessage(msg.EphemeralMessage.Message)
+	case msg.DeviceSentMessage != nil:
+		return isViewOnceMessage(msg.DeviceSentMessage.Message)
+	default:
+		return false
+	}
+}
+
+// messageMetaAttrs derives the <meta> attributes the official client sets from
+// the message itself (WAWebSendMsgMetaNode.js). An empty result means that the
+// message needs no <meta>.
+func messageMetaAttrs(msg *waE2E.Message, msgAttrs waBinary.Attrs) waBinary.Attrs {
+	attrs := waBinary.Attrs{}
+	if msg == nil {
+		return attrs
+	}
+	if msgAttrs["type"] == "poll" {
+		if msg.PollUpdateMessage != nil {
+			attrs["polltype"] = "vote"
+		} else {
+			attrs["polltype"] = "creation"
+		}
+	}
+	if msgAttrs["type"] == "event" {
+		switch {
+		case msg.EventMessage != nil:
+			attrs["event_type"] = "creation"
+		case msg.EncEventResponseMessage != nil:
+			attrs["event_type"] = "response"
+		case isEventEdit(msg):
+			attrs["event_type"] = "edit"
+		}
+	}
+	if isViewOnceMessage(msg) {
+		attrs["view_once"] = "true"
+	}
+	if msg.GetMessageContextInfo().GetMessageAssociation().GetAssociationType() == waE2E.MessageAssociation_HD_IMAGE_DUAL_UPLOAD {
+		attrs["message_association_type"] = "hd_image_dual_upload"
+	}
+	if pm := msg.GetProtocolMessage(); pm != nil && pm.GetType() == waE2E.ProtocolMessage_GROUP_MEMBER_LABEL_CHANGE {
+		attrs["appdata"] = "member_tag"
+		if pm.GetMemberLabel().GetLabel() == "" {
+			attrs["tag_reason"] = "user_delete"
+		} else {
+			attrs["tag_reason"] = "user_update"
+		}
+	}
+	return attrs
+}
+
+// mergeMetaNode joins the attributes derived from the message with the <meta>
+// requested through SendRequestExtra.Meta, so that only one node is sent. It
+// returns nil when neither has anything to say.
+func mergeMetaNode(derived waBinary.Attrs, requested *waBinary.Node) *waBinary.Node {
+	if len(derived) == 0 && requested == nil {
+		return nil
+	}
+	node := waBinary.Node{Tag: "meta", Attrs: waBinary.Attrs{}}
+	for k, v := range derived {
+		node.Attrs[k] = v
+	}
+	if requested != nil {
+		for k, v := range requested.Attrs {
+			node.Attrs[k] = v
+		}
+		node.Content = requested.Content
+	}
+	return &node
 }
 
 func getButtonTypeFromMessage(msg *waE2E.Message) string {
@@ -1181,24 +1315,15 @@ func (cli *Client) getMessageContent(
 	if includeIdentity {
 		content = append(content, cli.makeDeviceIdentityNode())
 	}
-	if msgAttrs["type"] == "poll" {
-		pollType := "creation"
-		if message.PollUpdateMessage != nil {
-			pollType = "vote"
-		}
-		content = append(content, waBinary.Node{
-			Tag: "meta",
-			Attrs: waBinary.Attrs{
-				"polltype": pollType,
-			},
-		})
+	// The official client never sends two <meta> nodes: the attributes derived
+	// from the message and the ones requested through SendRequestExtra.Meta are
+	// merged into a single node.
+	if metaNode := mergeMetaNode(messageMetaAttrs(message, msgAttrs), extraParams.metaNode); metaNode != nil {
+		content = append(content, *metaNode)
 	}
 
 	if extraParams.botNode != nil {
 		content = append(content, *extraParams.botNode)
-	}
-	if extraParams.metaNode != nil {
-		content = append(content, *extraParams.metaNode)
 	}
 	if extraParams.additionalNodes != nil {
 		content = append(content, *extraParams.additionalNodes...)
@@ -1246,8 +1371,10 @@ func (cli *Client) prepareMessageNode(
 	msgType := getTypeFromMessage(message)
 	encAttrs := waBinary.Attrs{}
 	// Only include encMediaType for 1:1 messages (groups don't have a device-sent message plaintext)
-	if encMediaType := getMediaTypeFromMessage(message); dsmPlaintext != nil && encMediaType != "" {
-		encAttrs["mediatype"] = encMediaType
+	if dsmPlaintext != nil {
+		for k, v := range encMediaAttrs(message, extraParams.liveLocationDuration) {
+			encAttrs[k] = v
+		}
 	}
 	attrs := waBinary.Attrs{
 		"id":   id,

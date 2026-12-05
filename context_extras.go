@@ -51,3 +51,30 @@ func applyExpiration(dst **waE2E.ContextInfo, expiration *uint32) {
 	}
 	(*dst).Expiration = proto.Uint32(*expiration)
 }
+
+// applyContextExtras copia NonJIDMentions e IsSpoiler do ContextInfo do corpo
+// para a mensagem. Os handlers montam o ContextInfo campo a campo e descartavam
+// os dois:
+//   - NonJIDMentions = 1 é a menção nativa a todos ("@all");
+//   - IsSpoiler marca a legenda ou o texto com trechos ocultos (||trecho||).
+//
+// Zero e falso não mudam nada, e a citação e as menções existentes ficam como estão.
+func applyContextExtras(dst **waE2E.ContextInfo, src *waE2E.ContextInfo) {
+	if src == nil {
+		return
+	}
+	nonJID := src.GetNonJIDMentions()
+	spoiler := src.GetIsSpoiler()
+	if nonJID == 0 && !spoiler {
+		return
+	}
+	if *dst == nil {
+		*dst = &waE2E.ContextInfo{}
+	}
+	if nonJID != 0 {
+		(*dst).NonJIDMentions = proto.Uint32(nonJID)
+	}
+	if spoiler {
+		(*dst).IsSpoiler = proto.Bool(true)
+	}
+}

@@ -87,3 +87,39 @@ func TestSetDisconnectedState(t *testing.T) {
 		}
 	})
 }
+
+// TestSupportedEventTypesCoverAppStateEvents garante que as ações de app-state e
+// o evento de ao vivo de canal podem ser assinados por nome. O wuzapi já os
+// despacha (wmiau.go), mas só quem assinava "All" os recebia, porque o nome
+// não constava de supportedEventTypes.
+func TestSupportedEventTypesCoverAppStateEvents(t *testing.T) {
+	for _, name := range []string{
+		"QuickReply", "Star", "Pin", "MarkChatAsRead",
+		"LabelEdit", "LabelAssociationChat",
+		"NewsletterLiveUpdate", "PushName",
+	} {
+		t.Run(name, func(t *testing.T) {
+			if !Find(supportedEventTypes, name) {
+				t.Fatalf("%q ausente de supportedEventTypes", name)
+			}
+			if !eventTypeMap[name] {
+				t.Fatalf("%q ausente de eventTypeMap", name)
+			}
+			got, changed := resolveConnectEvents([]string{name}, "")
+			if got != name || !changed {
+				t.Fatalf("resolveConnectEvents([%q]) = (%q, %v); quer (%q, true)", name, got, changed, name)
+			}
+		})
+	}
+}
+
+// Nenhum nome pode aparecer duas vezes: a lista alimenta a validação e a ajuda.
+func TestSupportedEventTypesHaveNoDuplicates(t *testing.T) {
+	seen := map[string]bool{}
+	for _, name := range supportedEventTypes {
+		if seen[name] {
+			t.Fatalf("%q repetido em supportedEventTypes", name)
+		}
+		seen[name] = true
+	}
+}

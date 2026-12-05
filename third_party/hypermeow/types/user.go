@@ -237,7 +237,10 @@ type BusinessProfileUpdate struct {
 	Email       *string
 	Description *string
 	Websites    *[]string
-	Hours       *BusinessHoursUpdate
+	// Categories são ids de categoria do WhatsApp Business (até 3). Lista vazia
+	// não é aceita: o aplicativo exige ao menos uma.
+	Categories *[]string
+	Hours      *BusinessHoursUpdate
 }
 
 // Category contains a WhatsApp business category.

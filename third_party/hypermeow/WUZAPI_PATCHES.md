@@ -422,6 +422,42 @@ Quando a investigação terminar, manter só o formato que o servidor aceita e r
   O motor de chamadas do wuzapi (`internal/meowcaller/offer_ring_window.go`) não atende nem toca
   uma oferta 1:1 vencida ou silenciada. A oferta de chamada em grupo não mudou.
 
+## 18. Stanza dos formatos novos: `type`, `mediatype` e `<meta>`
+
+- **Arquivos:** `send.go` (`getTypeFromMessage`, `getMediaTypeFromMessage`, `getMessageContent`,
+  funções novas `encMediaAttrs`, `messageMetaAttrs`, `mergeMetaNode`, `isViewOnceMessage` e
+  `isEventEdit`; campo `SendRequestExtra.LiveLocationDuration`) e `send_test.go` (novo).
+- **Problema:** `ptvMessage`, `albumMessage`, `stickerPackMessage`, localização ao vivo,
+  `groupInviteMessage` e as mensagens de evento saíam com `type="text"` e sem `mediatype`. O `<meta>`
+  só levava `polltype`, e um `SendRequestExtra.Meta` gerava um segundo `<meta>`, o que o Web nunca faz.
+  O wuzapi não corrige isso de fora, porque `SendRequestExtra` não deixa definir `type` nem `mediatype`.
+- **Mudança:**
+  - `mediatype`: `ptvMessage` vira `ptv`, `albumMessage` vira `collection`, `stickerPackMessage` vira
+    `sticker_pack`, `locationMessage` com `isLive` e `liveLocationMessage` viram `livelocation` (o spike S2 diz qual das duas formas o aparelho aceita) e `groupInviteMessage` vira
+    `url`. A localização ao vivo leva também `duration` (segundos) no `<enc>`, a partir de
+    `SendRequestExtra.LiveLocationDuration`.
+  - `type`: `eventMessage`, `encEventResponseMessage` e `secretEncryptedMessage` do tipo EVENT_EDIT
+    vão como `event`. Os formatos com `mediatype` vão como `media`. `pollResultSnapshotMessage`
+    continua `text`.
+  - Invólucros: `spoilerMessage`, `associatedChildMessage`, `groupMentionedMessage` e
+    `deviceSentMessage` são desembrulhados, junto com os que já eram.
+  - `<meta>`: um nó só, com a soma dos atributos: `polltype`, `event_type` (`creation`, `response` ou
+    `edit`), `view_once="true"`, `message_association_type="hd_image_dual_upload"` e, na etiqueta de
+    membro (`GROUP_MEMBER_LABEL_CHANGE`), `appdata="member_tag"` com `tag_reason` `user_update` ou
+    `user_delete`. Os atributos de `SendRequestExtra.Meta` entram no mesmo nó.
+  - `liveloc_mode` não foi acrescentado: o valor depende do spike S2.
+- **Evidência** (bundle `whatsapp-1057415513`, WhatsApp Web 2.3000.1057415513):
+  - `WAWebE2EProtoUtils.js` (`typeAttributeFromProtobuf`): `event` para `eventMessage`,
+    `encEventResponseMessage` e EVENT_EDIT.
+  - `WAWebBackendJobsCommon.js` (função `f`): o `mediatype` de cada formato e os invólucros
+    desembrulhados.
+  - `WAWebSendMsgMetaNode.js`: o `<meta>` único e a origem de cada atributo (`event_type` com
+    `creation`, `response` e `edit`; `view_once` vem de `isViewOnce`; `message_association_type`
+    só mapeia HD_IMAGE_DUAL_UPLOAD; `tag_reason` vem do rótulo vazio ou não).
+- **Testes:** testes de tabela em `send_test.go` para cada formato, e para o `<meta>` único.
+- **Não testado com conta real.** O resultado em aparelho entra nos spikes S1 a S3 e S8
+  (`specs/033-paridade-device-media/spikes.md`).
+
 ## Como atualizar a base
 
 1. Trocar o conteúdo desta pasta pela nova versão do fork.

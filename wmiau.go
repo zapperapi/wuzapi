@@ -114,7 +114,14 @@ func sendToUserWebHookWithHmac(webhookurl string, path string, jsonData []byte, 
 		"serverId":     queueServerID,
 	}
 
-	log.Debug().Interface("webhookData", data).Msg("Data being sent to webhook")
+	if debugEvent := log.Debug(); debugEvent.Enabled() {
+		logged := make(map[string]string, len(data))
+		for key, value := range data {
+			logged[key] = value
+		}
+		logged["jsonData"] = redactSharedPhoneForLog(jsonData)
+		debugEvent.Interface("webhookData", logged).Msg("Data being sent to webhook")
+	}
 
 	if webhookurl != "" {
 		log.Info().Str("url", webhookurl).Msg("Calling user webhook")
@@ -541,6 +548,11 @@ func (s *server) startClient(userID string, textjid string, token string, kill c
 		client = whatsmeow.NewClient(deviceStore, nil)
 	}
 
+	// A cópia de etiquetas e respostas rápidas do manager se reconstrói pela
+	// sincronização completa: ela precisa chegar como eventos.
+	client.EmitLabelEventsOnFullSync = true
+	client.EmitQuickReplyEventsOnFullSync = true
+
 	// Now we can use the client with the manager
 	clientManager.SetWhatsmeowClient(userID, client)
 
@@ -815,6 +827,12 @@ func (mycli *MyClient) myEventHandler(rawEvt interface{}) {
 
 	switch evt := rawEvt.(type) {
 	case *events.AppStateSyncComplete:
+		// O fim da coleção `regular` fecha a reconstrução da cópia de etiquetas e
+		// respostas rápidas no manager.
+		if publishAppStateSyncComplete(evt) {
+			postmap["type"] = "AppStateSyncComplete"
+			dowebhook = 1
+		}
 		if len(mycli.WAClient.Store.PushName) > 0 && evt.Name == appstate.WAPatchCriticalBlock {
 			err := mycli.WAClient.SendPresence(context.Background(), types.PresenceAvailable)
 			if err != nil {
@@ -1060,6 +1078,25 @@ func (mycli *MyClient) myEventHandler(rawEvt interface{}) {
 						"selectedHashesB64": hashB64,
 					}
 				}
+			}
+
+			// Resposta a evento ("vou", "talvez", "não vou"): o hypermeow não a
+			// decifra sozinho, e o webhook leva o resultado em `eventResponse`.
+			if enc := evt.Message.GetEncEventResponseMessage(); enc != nil {
+				if payload, eerr := decryptEventResponse(context.Background(), mycli.WAClient, evt, enc); eerr != nil {
+					log.Warn().Err(eerr).Str("messageID", evt.Info.ID).Msg("Decrypt event response failed")
+				} else {
+					postmap["eventResponse"] = payload
+				}
+			}
+
+			// Número compartilhado por um contato LID (`protocolMessage` tipo 11):
+			// o webhook leva `sharedPhone` com o LID e o telefone.
+			if shared := sharedPhonePayload(evt.Info, evt.Message, func(lid types.JID) (types.JID, bool) {
+				pn, err := mycli.WAClient.Store.LIDs.GetPNForLID(context.Background(), lid)
+				return pn, err == nil && !pn.IsEmpty()
+			}); shared != nil {
+				postmap["sharedPhone"] = shared
 			}
 
 			if encMessage := evt.Message.GetSecretEncryptedMessage(); encMessage != nil {
@@ -1791,10 +1828,16 @@ func (mycli *MyClient) myEventHandler(rawEvt interface{}) {
 		postmap["type"] = eventTypeName(evt)
 		dowebhook = 1
 		log.Debug().Str("type", postmap["type"].(string)).Msg("Contact updated")
+	case *events.LabelEdit, *events.LabelAssociationChat, *events.QuickReply:
+		// Etiquetas e respostas rápidas têm cópia no manager: a sincronização
+		// completa sai com `fromFullSync`, para ele atualizar a cópia sem publicar.
+		markFullSync(postmap, evt)
+		postmap["type"] = eventTypeName(evt)
+		dowebhook = 1
+		log.Debug().Str("type", postmap["type"].(string)).Msg("App state action")
 	case *events.Pin, *events.Star, *events.DeleteForMe, *events.ClearChat,
 		*events.UnarchiveChatsSetting, *events.UserStatusMute,
-		*events.LabelEdit, *events.LabelAssociationChat, *events.LabelAssociationMessage,
-		*events.QuickReply:
+		*events.LabelAssociationMessage:
 		if appStateFromFullSync(evt) {
 			break
 		}

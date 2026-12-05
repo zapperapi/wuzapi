@@ -70,6 +70,16 @@ var supportedEventTypes = []string{
 	// Erros
 	"CATRefreshError",
 
+	// App-state actions made in another device (the official client's own labels,
+	// quick replies, pins, stars and read marks) and the push name
+	"QuickReply",
+	"Star",
+	"Pin",
+	"MarkChatAsRead",
+	"LabelEdit",
+	"LabelAssociationChat",
+	"PushName",
+
 	// Newsletter (WhatsApp Channels)
 	"NewsletterJoin",
 	"NewsletterLeave",

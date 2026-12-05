@@ -60,3 +60,44 @@ func TestApplyExpiration(t *testing.T) {
 		t.Fatalf("a citação existente deve ser mantida: %v", existing)
 	}
 }
+
+func TestApplyContextExtras(t *testing.T) {
+	t.Run("sem extras não cria ContextInfo", func(t *testing.T) {
+		var dst *waE2E.ContextInfo
+		applyContextExtras(&dst, &waE2E.ContextInfo{StanzaID: proto.String("ABC")})
+		if dst != nil {
+			t.Fatalf("ContextInfo não deveria ser criado: %v", dst)
+		}
+		applyContextExtras(&dst, nil)
+		if dst != nil {
+			t.Fatal("origem nula não deve criar ContextInfo")
+		}
+	})
+
+	t.Run("zero e falso não contam", func(t *testing.T) {
+		var dst *waE2E.ContextInfo
+		applyContextExtras(&dst, &waE2E.ContextInfo{NonJIDMentions: proto.Uint32(0), IsSpoiler: proto.Bool(false)})
+		if dst != nil {
+			t.Fatalf("zero e falso não devem criar ContextInfo: %v", dst)
+		}
+	})
+
+	t.Run("copia NonJIDMentions e IsSpoiler", func(t *testing.T) {
+		var dst *waE2E.ContextInfo
+		applyContextExtras(&dst, &waE2E.ContextInfo{NonJIDMentions: proto.Uint32(1), IsSpoiler: proto.Bool(true)})
+		if dst.GetNonJIDMentions() != 1 || !dst.GetIsSpoiler() {
+			t.Fatalf("extras não copiados: %v", dst)
+		}
+	})
+
+	t.Run("mantém citação e menções existentes", func(t *testing.T) {
+		dst := &waE2E.ContextInfo{StanzaID: proto.String("ABC"), MentionedJID: []string{"5511999999999@s.whatsapp.net"}}
+		applyContextExtras(&dst, &waE2E.ContextInfo{NonJIDMentions: proto.Uint32(1)})
+		if dst.GetStanzaID() != "ABC" || len(dst.GetMentionedJID()) != 1 || dst.GetNonJIDMentions() != 1 {
+			t.Fatalf("o ContextInfo existente deve ser mantido: %v", dst)
+		}
+		if dst.IsSpoiler != nil {
+			t.Fatal("IsSpoiler não informado não deve ser definido")
+		}
+	})
+}

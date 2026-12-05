@@ -764,6 +764,7 @@ func (s *server) GetStatus() http.HandlerFunc {
 		waClient := clientManager.GetWhatsmeowClient(txtid)
 		isConnected := false
 		isLoggedIn := false
+		isBusiness := false
 		displayName := ""
 		profilePictureURL := ""
 		jid := userInfo.Get("Jid")
@@ -771,6 +772,9 @@ func (s *server) GetStatus() http.HandlerFunc {
 		if waClient != nil {
 			isConnected = waClient.IsConnected()
 			isLoggedIn = waClient.IsLoggedIn()
+			if waClient.Store != nil {
+				isBusiness = isBusinessDevice(waClient.Store.Platform, waClient.Store.BusinessName)
+			}
 
 			if isLoggedIn && waClient.Store != nil && waClient.Store.ID != nil {
 				displayName = waClient.Store.PushName
@@ -846,6 +850,7 @@ func (s *server) GetStatus() http.HandlerFunc {
 			"profile_picture_url": profilePictureURL,
 			"connected":           isConnected,
 			"loggedIn":            isLoggedIn,
+			"isBusiness":          isBusiness,
 			"token":               userInfo.Get("Token"),
 			"jid":                 jid,
 			"webhook":             userInfo.Get("Webhook"),
@@ -1065,6 +1070,7 @@ func (s *server) SendAudio() http.HandlerFunc {
 		ContextInfo   waE2E.ContextInfo
 		QuotedMessage *waE2E.Message `json:"QuotedMessage,omitempty"`
 		GroupStatus   bool           `json:"GroupStatus,omitempty"`
+		ViewOnce      bool           `json:"ViewOnce,omitempty"`
 	}
 
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -1098,6 +1104,11 @@ func (s *server) SendAudio() http.HandlerFunc {
 		recipient, err := validateMessageFields(t.Phone, t.ContextInfo.StanzaID, t.ContextInfo.Participant)
 		if err != nil {
 			log.Error().Msg(fmt.Sprintf("%s", err))
+			s.Respond(w, r, http.StatusBadRequest, err)
+			return
+		}
+
+		if err := validateVariantTarget(recipient, ownJID(client), t.ViewOnce, false, t.GroupStatus); err != nil {
 			s.Respond(w, r, http.StatusBadRequest, err)
 			return
 		}
@@ -1222,7 +1233,11 @@ func (s *server) SendAudio() http.HandlerFunc {
 		if isNewsletterJID(recipient) {
 			sendExtra.MediaHandle = uploaded.Handle
 		}
-		sendMsg := msg
+		sendMsg, err := applyMediaVariant(msg, t.ViewOnce, false)
+		if err != nil {
+			s.Respond(w, r, http.StatusBadRequest, err)
+			return
+		}
 		if t.GroupStatus {
 			sendMsg, err = wrapGroupStatus(recipient, msg, &sendExtra)
 			if err != nil {
@@ -1290,6 +1305,9 @@ func (s *server) SendImage() http.HandlerFunc {
 		ContextInfo   waE2E.ContextInfo
 		QuotedMessage *waE2E.Message `json:"QuotedMessage,omitempty"`
 		GroupStatus   bool           `json:"GroupStatus,omitempty"`
+		ViewOnce      bool           `json:"ViewOnce,omitempty"`
+		HDImage       string         `json:"HDImage,omitempty"`
+		Spoiler       bool           `json:"Spoiler,omitempty"`
 	}
 
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -1324,6 +1342,15 @@ func (s *server) SendImage() http.HandlerFunc {
 		recipient, err := validateMessageFields(t.Phone, t.ContextInfo.StanzaID, t.ContextInfo.Participant)
 		if err != nil {
 			log.Error().Msg(fmt.Sprintf("%s", err))
+			s.Respond(w, r, http.StatusBadRequest, err)
+			return
+		}
+
+		if err := validateMediaVariantFlags(t.ViewOnce, false, t.HDImage != ""); err != nil {
+			s.Respond(w, r, http.StatusBadRequest, err)
+			return
+		}
+		if err := validateVariantTarget(recipient, ownJID(clientManager.GetWhatsmeowClient(txtid)), t.ViewOnce, t.HDImage != "", t.GroupStatus); err != nil {
 			s.Respond(w, r, http.StatusBadRequest, err)
 			return
 		}
@@ -1442,6 +1469,7 @@ func (s *server) SendImage() http.HandlerFunc {
 		}
 
 		applyExpiration(&msg.ImageMessage.ContextInfo, t.ContextInfo.Expiration)
+		applyContextExtras(&msg.ImageMessage.ContextInfo, &t.ContextInfo)
 
 		if t.ContextInfo.IsForwarded != nil && *t.ContextInfo.IsForwarded {
 			if msg.ImageMessage.ContextInfo == nil {
@@ -1454,18 +1482,43 @@ func (s *server) SendImage() http.HandlerFunc {
 		if isNewsletterJID(recipient) {
 			sendExtra.MediaHandle = uploaded.Handle
 		}
-		sendMsg := msg
+		if t.HDImage != "" {
+			markHDParent(msg)
+		}
+		if t.Spoiler {
+			markSpoiler(msg)
+		}
+		sendMsg, err := applyMediaVariant(msg, t.ViewOnce, false)
+		if err != nil {
+			s.Respond(w, r, http.StatusBadRequest, err)
+			return
+		}
 		if t.GroupStatus {
 			sendMsg, err = wrapGroupStatus(recipient, msg, &sendExtra)
 			if err != nil {
 				s.Respond(w, r, http.StatusBadRequest, err)
 				return
 			}
+		} else if t.Spoiler {
+			sendMsg = spoilerEnvelope(sendMsg)
 		}
 		resp, err = clientManager.GetWhatsmeowClient(txtid).SendMessage(context.Background(), recipient, sendMsg, sendExtra)
 		if err != nil {
 			s.Respond(w, r, http.StatusInternalServerError, errors.New(fmt.Sprintf("Error sending message: %v", err)))
 			return
+		}
+
+		// Par HD: a filha sai depois do ack da pai. Se ela falhar, a pai já foi
+		// entregue; repetir a chamada duplicaria a imagem, então a falha volta em
+		// HDError e a resposta segue 200.
+		hdID, hdErr := "", ""
+		if t.HDImage != "" {
+			var herr error
+			hdID, herr = sendHDChild(r.Context(), clientManager.GetWhatsmeowClient(txtid), recipient, msg, msgid, t.HDImage)
+			if herr != nil {
+				hdErr = herr.Error()
+				log.Error().Err(herr).Str("id", msgid).Msg("HD child not sent")
+			}
 		}
 
 		historyStr := r.Context().Value("userinfo").(Values).Get("History")
@@ -1481,6 +1534,12 @@ func (s *server) SendImage() http.HandlerFunc {
 
 		log.Info().Str("timestamp", fmt.Sprintf("%v", resp.Timestamp)).Str("id", msgid).Msg("Message sent")
 		response := map[string]interface{}{"Details": "Sent", "Timestamp": resp.Timestamp.Unix(), "Id": msgid}
+		if hdID != "" {
+			response["HDId"] = hdID
+		}
+		if hdErr != "" {
+			response["HDError"] = hdErr
+		}
 		responseJson, err := json.Marshal(response)
 		if err != nil {
 			s.Respond(w, r, http.StatusInternalServerError, err)
@@ -1782,6 +1841,9 @@ func (s *server) SendVideo() http.HandlerFunc {
 		ContextInfo   waE2E.ContextInfo
 		QuotedMessage *waE2E.Message `json:"QuotedMessage,omitempty"`
 		GroupStatus   bool           `json:"GroupStatus,omitempty"`
+		ViewOnce      bool           `json:"ViewOnce,omitempty"`
+		PTV           bool           `json:"PTV,omitempty"`
+		Spoiler       bool           `json:"Spoiler,omitempty"`
 	}
 
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -1816,6 +1878,15 @@ func (s *server) SendVideo() http.HandlerFunc {
 		recipient, err := validateMessageFields(t.Phone, t.ContextInfo.StanzaID, t.ContextInfo.Participant)
 		if err != nil {
 			log.Error().Msg(fmt.Sprintf("%s", err))
+			s.Respond(w, r, http.StatusBadRequest, err)
+			return
+		}
+
+		if err := validateMediaVariantFlags(t.ViewOnce, t.PTV, false); err != nil {
+			s.Respond(w, r, http.StatusBadRequest, err)
+			return
+		}
+		if err := validateVariantTarget(recipient, ownJID(clientManager.GetWhatsmeowClient(txtid)), t.ViewOnce, false, t.GroupStatus); err != nil {
 			s.Respond(w, r, http.StatusBadRequest, err)
 			return
 		}
@@ -1916,6 +1987,7 @@ func (s *server) SendVideo() http.HandlerFunc {
 			}
 			msg.VideoMessage.ContextInfo.MentionedJID = t.ContextInfo.MentionedJID
 		}
+		applyContextExtras(&msg.VideoMessage.ContextInfo, &t.ContextInfo)
 
 		if t.ContextInfo.IsForwarded != nil && *t.ContextInfo.IsForwarded {
 			if msg.VideoMessage.ContextInfo == nil {
@@ -1928,13 +2000,22 @@ func (s *server) SendVideo() http.HandlerFunc {
 		if isNewsletterJID(recipient) {
 			sendExtra.MediaHandle = uploaded.Handle
 		}
-		sendMsg := msg
+		if t.Spoiler {
+			markSpoiler(msg)
+		}
+		sendMsg, err := applyMediaVariant(msg, t.ViewOnce, t.PTV)
+		if err != nil {
+			s.Respond(w, r, http.StatusBadRequest, err)
+			return
+		}
 		if t.GroupStatus {
 			sendMsg, err = wrapGroupStatus(recipient, msg, &sendExtra)
 			if err != nil {
 				s.Respond(w, r, http.StatusBadRequest, err)
 				return
 			}
+		} else if t.Spoiler {
+			sendMsg = spoilerEnvelope(sendMsg)
 		}
 		resp, err = clientManager.GetWhatsmeowClient(txtid).SendMessage(context.Background(), recipient, sendMsg, sendExtra)
 		if err != nil {
@@ -2666,6 +2747,8 @@ func (s *server) SendMessage() http.HandlerFunc {
 		// MentionAll menciona todos os participantes do grupo e substitui
 		// ContextInfo.MentionedJID. Fora de grupo é ignorado.
 		MentionAll bool `json:"MentionAll,omitempty"`
+		// Spoiler esconde os trechos entre || || até o toque (spec 033, US8).
+		Spoiler bool `json:"Spoiler,omitempty"`
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
@@ -2792,11 +2875,20 @@ func (s *server) SendMessage() http.HandlerFunc {
 			msg.ExtendedTextMessage.ContextInfo.MentionedJID = mentionAllJIDs(groupInfo, own...)
 		}
 		applyExpiration(&msg.ExtendedTextMessage.ContextInfo, t.ContextInfo.Expiration)
+		applyContextExtras(&msg.ExtendedTextMessage.ContextInfo, &t.ContextInfo)
 		if t.ContextInfo.IsForwarded != nil && *t.ContextInfo.IsForwarded {
 			if msg.ExtendedTextMessage.ContextInfo == nil {
 				msg.ExtendedTextMessage.ContextInfo = &waE2E.ContextInfo{}
 			}
 			msg.ExtendedTextMessage.ContextInfo.IsForwarded = proto.Bool(true)
+		}
+		if t.Spoiler {
+			// Em status de grupo a mensagem já ganha o envoltório próprio: só a marca vai.
+			if t.GroupStatus {
+				markSpoiler(msg)
+			} else {
+				msg = wrapSpoiler(msg)
+			}
 		}
 		msg = simplifyTextMessage(msg)
 		log.Info().Int64("elapsed_ms", time.Since(start).Milliseconds()).Str("msgid", msgid).Msg("SendMessage: chamando whatsmeow.SendMessage")
@@ -2849,6 +2941,14 @@ func (s *server) SendPoll() http.HandlerFunc {
 		Header  string   `json:"header"`  // The poll's headline text
 		Options []string `json:"options"` // The list of poll options
 		Id      string
+		// Multiple permite escolher mais de uma opção. EndTime é o fim da
+		// votação em milissegundos, e HideVoters oculta quem votou. Os dois
+		// últimos mandam a enquete na versão V6 (spec 033, R9).
+		Multiple      bool
+		EndTime       int64
+		HideVoters    bool
+		ContextInfo   waE2E.ContextInfo
+		QuotedMessage *waE2E.Message `json:"QuotedMessage,omitempty"`
 	}
 
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -2891,13 +2991,23 @@ func (s *server) SendPoll() http.HandlerFunc {
 			msgid = req.Id
 		}
 
-		recipient, err := validateMessageFields(req.Group, nil, nil)
+		recipient, err := validateMessageFields(req.Group, req.ContextInfo.StanzaID, req.ContextInfo.Participant)
 		if err != nil {
 			s.Respond(w, r, http.StatusBadRequest, err)
 			return
 		}
 
-		pollMessage := clientManager.GetWhatsmeowClient(txtid).BuildPollCreation(req.Header, req.Options, 1)
+		pollMessage, err := buildPollCreation(pollInput{
+			Name:       req.Header,
+			Options:    req.Options,
+			Multiple:   req.Multiple,
+			EndTimeMs:  req.EndTime,
+			HideVoters: req.HideVoters,
+		}, composeContextInfo(&req.ContextInfo, req.QuotedMessage))
+		if err != nil {
+			s.Respond(w, r, http.StatusBadRequest, err)
+			return
+		}
 		resp, err = clientManager.GetWhatsmeowClient(txtid).SendMessage(context.Background(), recipient, pollMessage, whatsmeow.SendRequestExtra{ID: msgid})
 		if err != nil {
 			s.Respond(w, r, http.StatusInternalServerError, errors.New(fmt.Sprintf("failed to send poll: %v", err)))
@@ -2931,6 +3041,9 @@ func (s *server) DeleteMessage() http.HandlerFunc {
 	type textStruct struct {
 		Phone string
 		Id    string
+		// Participant é o autor da mensagem a apagar, para o admin de grupo
+		// apagar a de outro participante. Vazio apaga a própria mensagem.
+		Participant string
 	}
 
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -2971,7 +3084,13 @@ func (s *server) DeleteMessage() http.HandlerFunc {
 			return
 		}
 
-		resp, err = clientManager.GetWhatsmeowClient(txtid).SendMessage(context.Background(), recipient, clientManager.GetWhatsmeowClient(txtid).BuildRevoke(recipient, types.EmptyJID, msgid))
+		sender, err := revokeSender(t.Participant)
+		if err != nil {
+			s.Respond(w, r, http.StatusBadRequest, err)
+			return
+		}
+
+		resp, err = clientManager.GetWhatsmeowClient(txtid).SendMessage(context.Background(), recipient, clientManager.GetWhatsmeowClient(txtid).BuildRevoke(recipient, sender, msgid))
 		if err != nil {
 			s.Respond(w, r, http.StatusInternalServerError, errors.New(fmt.Sprintf("error sending message: %v", err)))
 			return
@@ -2998,6 +3117,10 @@ func (s *server) SendEditMessage() http.HandlerFunc {
 		Body        string
 		Id          string
 		ContextInfo waE2E.ContextInfo
+		// Target é "text" (padrão) ou "caption". Com "caption", MediaType diz
+		// se a mídia é image, video ou document, e Body é a nova legenda.
+		Target    string
+		MediaType string
 	}
 
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -3044,7 +3167,35 @@ func (s *server) SendEditMessage() http.HandlerFunc {
 			msgid = t.Id
 		}
 
-		msg := &waE2E.Message{
+		if t.Target != "" && t.Target != "text" && t.Target != "caption" {
+			s.Respond(w, r, http.StatusBadRequest, errors.New("Target must be text or caption"))
+			return
+		}
+
+		var msg *waE2E.Message
+		if t.Target == "caption" {
+			captionMsg, err := buildCaptionEdit(t.MediaType, t.Body)
+			if err != nil {
+				s.Respond(w, r, http.StatusBadRequest, err)
+				return
+			}
+			resp, err = clientManager.GetWhatsmeowClient(txtid).SendMessage(context.Background(), recipient, clientManager.GetWhatsmeowClient(txtid).BuildEdit(recipient, msgid, captionMsg))
+			if err != nil {
+				s.Respond(w, r, http.StatusInternalServerError, errors.New(fmt.Sprintf("error sending edit message: %v", err)))
+				return
+			}
+			log.Info().Str("timestamp", fmt.Sprintf("%d", resp.Timestamp.Unix())).Str("id", msgid).Msg("Caption edit sent")
+			response := map[string]interface{}{"Details": "Sent", "Timestamp": resp.Timestamp.Unix(), "Id": msgid}
+			responseJson, err := json.Marshal(response)
+			if err != nil {
+				s.Respond(w, r, http.StatusInternalServerError, err)
+			} else {
+				s.Respond(w, r, http.StatusOK, string(responseJson))
+			}
+			return
+		}
+
+		msg = &waE2E.Message{
 			ExtendedTextMessage: &waE2E.ExtendedTextMessage{
 				Text: &t.Body,
 			},
@@ -4604,6 +4755,11 @@ func (s *server) GetGroupInviteLink() http.HandlerFunc {
 		}
 
 		response := map[string]interface{}{"InviteLink": resp}
+		// Foto do grupo, para o manager gerar a miniatura do convite. Sem foto
+		// ou sem permissão de leitura, o campo fica de fora.
+		if pic, picErr := clientManager.GetWhatsmeowClient(txtid).GetProfilePictureInfo(context.Background(), group, &whatsmeow.GetProfilePictureParams{}); picErr == nil && pic != nil && pic.URL != "" {
+			response["PictureURL"] = pic.URL
+		}
 		responseJson, err := json.Marshal(response)
 
 		if err != nil {

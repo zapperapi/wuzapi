@@ -2732,7 +2732,7 @@ var businessProfileHourModes = map[string]struct{}{
 }
 
 func buildBusinessProfileDelta(update types.BusinessProfileUpdate) (waBinary.Node, error) {
-	if update.Address == nil && update.Email == nil && update.Description == nil && update.Websites == nil && update.Hours == nil {
+	if update.Address == nil && update.Email == nil && update.Description == nil && update.Websites == nil && update.Categories == nil && update.Hours == nil {
 		return waBinary.Node{}, fmt.Errorf("business profile update is empty")
 	}
 	if update.Address != nil && len(*update.Address) > 512 {
@@ -2781,6 +2781,13 @@ func buildBusinessProfileDelta(update types.BusinessProfileUpdate) (waBinary.Nod
 			children = append(children, waBinary.Node{Tag: "website", Content: []byte(website)})
 		}
 	}
+	if update.Categories != nil {
+		categories, err := buildBusinessCategoriesNode(*update.Categories)
+		if err != nil {
+			return waBinary.Node{}, err
+		}
+		children = append(children, categories)
+	}
 	if update.Hours != nil {
 		hours, err := buildBusinessHoursNode(*update.Hours)
 		if err != nil {
@@ -2790,6 +2797,27 @@ func buildBusinessProfileDelta(update types.BusinessProfileUpdate) (waBinary.Nod
 	}
 
 	return buildBusinessProfileMutationNode(children...), nil
+}
+
+// buildBusinessCategoriesNode monta `<categories>` com até 3 ids, como o
+// WhatsApp Web (WAWebBusinessProfileJob.editBusinessProfile).
+func buildBusinessCategoriesNode(ids []string) (waBinary.Node, error) {
+	if len(ids) == 0 || len(ids) > 3 {
+		return waBinary.Node{}, fmt.Errorf("business profile must contain from 1 to 3 categories")
+	}
+	seen := make(map[string]struct{}, len(ids))
+	nodes := make([]waBinary.Node, 0, len(ids))
+	for _, id := range ids {
+		if id == "" || len(id) > 64 {
+			return waBinary.Node{}, fmt.Errorf("invalid business category id %q", id)
+		}
+		if _, ok := seen[id]; ok {
+			return waBinary.Node{}, fmt.Errorf("duplicate business category id %q", id)
+		}
+		seen[id] = struct{}{}
+		nodes = append(nodes, waBinary.Node{Tag: "category", Attrs: waBinary.Attrs{"id": id}})
+	}
+	return waBinary.Node{Tag: "categories", Content: nodes}, nil
 }
 
 func buildBusinessProfileMutationNode(children ...waBinary.Node) waBinary.Node {
