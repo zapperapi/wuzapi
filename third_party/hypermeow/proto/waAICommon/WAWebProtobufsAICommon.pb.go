@@ -1376,6 +1376,7 @@ const (
 	BotCapabilityMetadata_AI_RICH_RESPONSE_A2UI_CARDS_ENABLED                      BotCapabilityMetadata_BotCapabilityType = 94
 	BotCapabilityMetadata_AI_RICH_RESPONSE_READ_ALOUD_LENGTH_APPROXIMATION_ENABLED BotCapabilityMetadata_BotCapabilityType = 95
 	BotCapabilityMetadata_AI_RICH_RESPONSE_READ_ALOUD_ACTION_TRAY_ENABLED          BotCapabilityMetadata_BotCapabilityType = 96
+	BotCapabilityMetadata_RICH_RESPONSE_SIDE_BY_SIDE_PARALLEL_STREAMING            BotCapabilityMetadata_BotCapabilityType = 97
 )
 
 // Enum value maps for BotCapabilityMetadata_BotCapabilityType.
@@ -1478,6 +1479,7 @@ var (
 		94: "AI_RICH_RESPONSE_A2UI_CARDS_ENABLED",
 		95: "AI_RICH_RESPONSE_READ_ALOUD_LENGTH_APPROXIMATION_ENABLED",
 		96: "AI_RICH_RESPONSE_READ_ALOUD_ACTION_TRAY_ENABLED",
+		97: "RICH_RESPONSE_SIDE_BY_SIDE_PARALLEL_STREAMING",
 	}
 	BotCapabilityMetadata_BotCapabilityType_value = map[string]int32{
 		"UNKNOWN":                                                  0,
@@ -1577,6 +1579,7 @@ var (
 		"AI_RICH_RESPONSE_A2UI_CARDS_ENABLED":                      94,
 		"AI_RICH_RESPONSE_READ_ALOUD_LENGTH_APPROXIMATION_ENABLED": 95,
 		"AI_RICH_RESPONSE_READ_ALOUD_ACTION_TRAY_ENABLED":          96,
+		"RICH_RESPONSE_SIDE_BY_SIDE_PARALLEL_STREAMING":            97,
 	}
 )
 
@@ -8069,9 +8072,9 @@ const file_waAICommon_WAWebProtobufsAICommon_proto_rawDesc = "" +
 	"\aUNKNOWN\x10\x00\x12\v\n" +
 	"\aPLANNED\x10\x01\x12\r\n" +
 	"\tEXECUTING\x10\x02\x12\f\n" +
-	"\bFINISHED\x10\x03\"\x8a\x1c\n" +
+	"\bFINISHED\x10\x03\"\xbd\x1c\n" +
 	"\x15BotCapabilityMetadata\x12c\n" +
-	"\fcapabilities\x18\x01 \x03(\x0e2?.WAWebProtobufsAICommon.BotCapabilityMetadata.BotCapabilityTypeR\fcapabilities\"\x8b\x1b\n" +
+	"\fcapabilities\x18\x01 \x03(\x0e2?.WAWebProtobufsAICommon.BotCapabilityMetadata.BotCapabilityTypeR\fcapabilities\"\xbe\x1b\n" +
 	"\x11BotCapabilityType\x12\v\n" +
 	"\aUNKNOWN\x10\x00\x12\x16\n" +
 	"\x12PROGRESS_INDICATOR\x10\x01\x12\x19\n" +
@@ -8171,7 +8174,8 @@ const file_waAICommon_WAWebProtobufsAICommon_proto_rawDesc = "" +
 	"#AI_MUSE_JARVIS_PAYLOAD_GZIP_ENABLED\x10]\x12'\n" +
 	"#AI_RICH_RESPONSE_A2UI_CARDS_ENABLED\x10^\x12<\n" +
 	"8AI_RICH_RESPONSE_READ_ALOUD_LENGTH_APPROXIMATION_ENABLED\x10_\x123\n" +
-	"/AI_RICH_RESPONSE_READ_ALOUD_ACTION_TRAY_ENABLED\x10`\"\xd8\x01\n" +
+	"/AI_RICH_RESPONSE_READ_ALOUD_ACTION_TRAY_ENABLED\x10`\x121\n" +
+	"-RICH_RESPONSE_SIDE_BY_SIDE_PARALLEL_STREAMING\x10a\"\xd8\x01\n" +
 	"\x18BotModeSelectionMetadata\x12Y\n" +
 	"\x04mode\x18\x01 \x03(\x0e2E.WAWebProtobufsAICommon.BotModeSelectionMetadata.BotUserSelectionModeR\x04mode\x12\"\n" +
 	"\foverrideMode\x18\x02 \x03(\rR\foverrideMode\"=\n" +

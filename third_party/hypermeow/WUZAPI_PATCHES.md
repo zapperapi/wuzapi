@@ -202,6 +202,23 @@ Quando a investigação terminar, manter só o formato que o servidor aceita e r
     `bindingSigByLabyrinthDevice`.
   - `waVersion` em `store/clientpayload.go` e em `mex/spec.json` passou a `2.3000.1056475087`.
   - Nenhum ID de consulta MEX usado aqui mudou entre os bundles `1055901559` e `1056475087`.
+- **Atualização para 2.3000.1057415513:** o mesmo procedimento, com o bundle `1057415513`.
+  - Entraram 7 mensagens, 2 enums, 15 campos e 7 valores de enum. O `waReporting` continua só
+    com acréscimos.
+  - Pacote de stickers com áudio: `Message.audioStickerPackMessage` (142),
+    `StickerPackMessage.Sticker.audio` (8), `StickerAudio` com `StickerAction.audio` (14) e
+    `StickerMetadata.audio` (15).
+  - Outros dados de mensagem: `PollCreationMessage.shuffleOptions` (12), `AudioMessage.caption`
+    (24), `SendPaymentMessage.gift` (6, `PaymentGift`) e `MessageContextInfo.chatModeFutureProof`
+    (23, `NOTIFIED`, `READ_ONLY` e `BLOCKED`).
+  - Recuperação de aparelho vinculado: `CompanionRecoverySession`,
+    `CompanionRecoverySessionSigned` e `ProtocolMessage.companionRecoveryKeyDistribution` (44, tipo
+    `COMPANION_RECOVERY_KEY_DISTRIBUTION = 46`). O hypermeow não envia nem trata essas mensagens.
+  - `UnarchiveChatsSetting.unarchiveChannels` (2), `HistorySync.spieKey` (27) e
+    `WebMessageInfo.StubType.SCHEDULED_MESSAGE_DELETED = 294`.
+  - `waVersion` em `store/clientpayload.go` e em `mex/spec.json` passou a `2.3000.1057415513`.
+  - `BizQueryOrder` passou a ter o ID `40795156080097952`. O formato da consulta não mudou. Os
+    outros IDs de consulta MEX usados aqui não mudaram.
 
 ## 11. Consultas de catálogo por HTTP
 

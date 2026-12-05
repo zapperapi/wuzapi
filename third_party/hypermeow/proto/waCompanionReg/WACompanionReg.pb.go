@@ -568,6 +568,190 @@ func (x *EncryptedPairingRequest) GetIV() []byte {
 	return nil
 }
 
+type CompanionRecoverySession struct {
+	state                           protoimpl.MessageState `protogen:"open.v1"`
+	RecoverySessionPubKey           []byte                 `protobuf:"bytes,1,opt,name=recoverySessionPubKey" json:"recoverySessionPubKey,omitempty"`
+	Timestamp                       *int64                 `protobuf:"varint,2,opt,name=timestamp" json:"timestamp,omitempty"`
+	PrimaryRecoveryPubKey           []byte                 `protobuf:"bytes,3,opt,name=primaryRecoveryPubKey" json:"primaryRecoveryPubKey,omitempty"`
+	PrimaryIdentityPubKey           []byte                 `protobuf:"bytes,4,opt,name=primaryIdentityPubKey" json:"primaryIdentityPubKey,omitempty"`
+	OriginalCompanionIdentityPubKey []byte                 `protobuf:"bytes,5,opt,name=originalCompanionIdentityPubKey" json:"originalCompanionIdentityPubKey,omitempty"`
+	unknownFields                   protoimpl.UnknownFields
+	sizeCache                       protoimpl.SizeCache
+}
+
+func (x *CompanionRecoverySession) Reset() {
+	*x = CompanionRecoverySession{}
+	mi := &file_waCompanionReg_WACompanionReg_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CompanionRecoverySession) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CompanionRecoverySession) ProtoMessage() {}
+
+func (x *CompanionRecoverySession) ProtoReflect() protoreflect.Message {
+	mi := &file_waCompanionReg_WACompanionReg_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CompanionRecoverySession.ProtoReflect.Descriptor instead.
+func (*CompanionRecoverySession) Descriptor() ([]byte, []int) {
+	return file_waCompanionReg_WACompanionReg_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *CompanionRecoverySession) GetRecoverySessionPubKey() []byte {
+	if x != nil {
+		return x.RecoverySessionPubKey
+	}
+	return nil
+}
+
+func (x *CompanionRecoverySession) GetTimestamp() int64 {
+	if x != nil && x.Timestamp != nil {
+		return *x.Timestamp
+	}
+	return 0
+}
+
+func (x *CompanionRecoverySession) GetPrimaryRecoveryPubKey() []byte {
+	if x != nil {
+		return x.PrimaryRecoveryPubKey
+	}
+	return nil
+}
+
+func (x *CompanionRecoverySession) GetPrimaryIdentityPubKey() []byte {
+	if x != nil {
+		return x.PrimaryIdentityPubKey
+	}
+	return nil
+}
+
+func (x *CompanionRecoverySession) GetOriginalCompanionIdentityPubKey() []byte {
+	if x != nil {
+		return x.OriginalCompanionIdentityPubKey
+	}
+	return nil
+}
+
+type CompanionRecoverySessionSigned struct {
+	state                           protoimpl.MessageState `protogen:"open.v1"`
+	CompanionRecoverySession        []byte                 `protobuf:"bytes,1,opt,name=companionRecoverySession" json:"companionRecoverySession,omitempty"`
+	SessionSignature                []byte                 `protobuf:"bytes,2,opt,name=sessionSignature" json:"sessionSignature,omitempty"`
+	DelegationSignature             []byte                 `protobuf:"bytes,3,opt,name=delegationSignature" json:"delegationSignature,omitempty"`
+	CompanionRecoveryPubKey         []byte                 `protobuf:"bytes,4,opt,name=companionRecoveryPubKey" json:"companionRecoveryPubKey,omitempty"`
+	CompanionRecoveryTimestamp      *int64                 `protobuf:"varint,5,opt,name=companionRecoveryTimestamp" json:"companionRecoveryTimestamp,omitempty"`
+	CompanionRecoveryKeyOriginalSig []byte                 `protobuf:"bytes,6,opt,name=companionRecoveryKeyOriginalSig" json:"companionRecoveryKeyOriginalSig,omitempty"`
+	CompanionRecoveryKeyNewSig      []byte                 `protobuf:"bytes,7,opt,name=companionRecoveryKeyNewSig" json:"companionRecoveryKeyNewSig,omitempty"`
+	CompanionIdentityPubKey         []byte                 `protobuf:"bytes,8,opt,name=companionIdentityPubKey" json:"companionIdentityPubKey,omitempty"`
+	CompanionKemCiphertext          []byte                 `protobuf:"bytes,9,opt,name=companionKemCiphertext" json:"companionKemCiphertext,omitempty"`
+	unknownFields                   protoimpl.UnknownFields
+	sizeCache                       protoimpl.SizeCache
+}
+
+func (x *CompanionRecoverySessionSigned) Reset() {
+	*x = CompanionRecoverySessionSigned{}
+	mi := &file_waCompanionReg_WACompanionReg_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CompanionRecoverySessionSigned) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CompanionRecoverySessionSigned) ProtoMessage() {}
+
+func (x *CompanionRecoverySessionSigned) ProtoReflect() protoreflect.Message {
+	mi := &file_waCompanionReg_WACompanionReg_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CompanionRecoverySessionSigned.ProtoReflect.Descriptor instead.
+func (*CompanionRecoverySessionSigned) Descriptor() ([]byte, []int) {
+	return file_waCompanionReg_WACompanionReg_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *CompanionRecoverySessionSigned) GetCompanionRecoverySession() []byte {
+	if x != nil {
+		return x.CompanionRecoverySession
+	}
+	return nil
+}
+
+func (x *CompanionRecoverySessionSigned) GetSessionSignature() []byte {
+	if x != nil {
+		return x.SessionSignature
+	}
+	return nil
+}
+
+func (x *CompanionRecoverySessionSigned) GetDelegationSignature() []byte {
+	if x != nil {
+		return x.DelegationSignature
+	}
+	return nil
+}
+
+func (x *CompanionRecoverySessionSigned) GetCompanionRecoveryPubKey() []byte {
+	if x != nil {
+		return x.CompanionRecoveryPubKey
+	}
+	return nil
+}
+
+func (x *CompanionRecoverySessionSigned) GetCompanionRecoveryTimestamp() int64 {
+	if x != nil && x.CompanionRecoveryTimestamp != nil {
+		return *x.CompanionRecoveryTimestamp
+	}
+	return 0
+}
+
+func (x *CompanionRecoverySessionSigned) GetCompanionRecoveryKeyOriginalSig() []byte {
+	if x != nil {
+		return x.CompanionRecoveryKeyOriginalSig
+	}
+	return nil
+}
+
+func (x *CompanionRecoverySessionSigned) GetCompanionRecoveryKeyNewSig() []byte {
+	if x != nil {
+		return x.CompanionRecoveryKeyNewSig
+	}
+	return nil
+}
+
+func (x *CompanionRecoverySessionSigned) GetCompanionIdentityPubKey() []byte {
+	if x != nil {
+		return x.CompanionIdentityPubKey
+	}
+	return nil
+}
+
+func (x *CompanionRecoverySessionSigned) GetCompanionKemCiphertext() []byte {
+	if x != nil {
+		return x.CompanionKemCiphertext
+	}
+	return nil
+}
+
 type ClientPairingProps struct {
 	state                               protoimpl.MessageState `protogen:"open.v1"`
 	IsChatDbLidMigrated                 *bool                  `protobuf:"varint,1,opt,name=isChatDbLidMigrated" json:"isChatDbLidMigrated,omitempty"`
@@ -585,7 +769,7 @@ type ClientPairingProps struct {
 
 func (x *ClientPairingProps) Reset() {
 	*x = ClientPairingProps{}
-	mi := &file_waCompanionReg_WACompanionReg_proto_msgTypes[7]
+	mi := &file_waCompanionReg_WACompanionReg_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -597,7 +781,7 @@ func (x *ClientPairingProps) String() string {
 func (*ClientPairingProps) ProtoMessage() {}
 
 func (x *ClientPairingProps) ProtoReflect() protoreflect.Message {
-	mi := &file_waCompanionReg_WACompanionReg_proto_msgTypes[7]
+	mi := &file_waCompanionReg_WACompanionReg_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -610,7 +794,7 @@ func (x *ClientPairingProps) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClientPairingProps.ProtoReflect.Descriptor instead.
 func (*ClientPairingProps) Descriptor() ([]byte, []int) {
-	return file_waCompanionReg_WACompanionReg_proto_rawDescGZIP(), []int{7}
+	return file_waCompanionReg_WACompanionReg_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ClientPairingProps) GetIsChatDbLidMigrated() bool {
@@ -712,7 +896,7 @@ type DeviceProps_HistorySyncConfig struct {
 
 func (x *DeviceProps_HistorySyncConfig) Reset() {
 	*x = DeviceProps_HistorySyncConfig{}
-	mi := &file_waCompanionReg_WACompanionReg_proto_msgTypes[8]
+	mi := &file_waCompanionReg_WACompanionReg_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -724,7 +908,7 @@ func (x *DeviceProps_HistorySyncConfig) String() string {
 func (*DeviceProps_HistorySyncConfig) ProtoMessage() {}
 
 func (x *DeviceProps_HistorySyncConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_waCompanionReg_WACompanionReg_proto_msgTypes[8]
+	mi := &file_waCompanionReg_WACompanionReg_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -949,7 +1133,7 @@ type DeviceProps_AppVersion struct {
 
 func (x *DeviceProps_AppVersion) Reset() {
 	*x = DeviceProps_AppVersion{}
-	mi := &file_waCompanionReg_WACompanionReg_proto_msgTypes[9]
+	mi := &file_waCompanionReg_WACompanionReg_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -961,7 +1145,7 @@ func (x *DeviceProps_AppVersion) String() string {
 func (*DeviceProps_AppVersion) ProtoMessage() {}
 
 func (x *DeviceProps_AppVersion) ProtoReflect() protoreflect.Message {
-	mi := &file_waCompanionReg_WACompanionReg_proto_msgTypes[9]
+	mi := &file_waCompanionReg_WACompanionReg_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1125,7 +1309,23 @@ const file_waCompanionReg_WACompanionReg_proto_rawDesc = "" +
 	"\tadvSecret\x18\x03 \x01(\fR\tadvSecret\"U\n" +
 	"\x17EncryptedPairingRequest\x12*\n" +
 	"\x10encryptedPayload\x18\x01 \x01(\fR\x10encryptedPayload\x12\x0e\n" +
-	"\x02IV\x18\x02 \x01(\fR\x02IV\"\xc4\x04\n" +
+	"\x02IV\x18\x02 \x01(\fR\x02IV\"\xa4\x02\n" +
+	"\x18CompanionRecoverySession\x124\n" +
+	"\x15recoverySessionPubKey\x18\x01 \x01(\fR\x15recoverySessionPubKey\x12\x1c\n" +
+	"\ttimestamp\x18\x02 \x01(\x03R\ttimestamp\x124\n" +
+	"\x15primaryRecoveryPubKey\x18\x03 \x01(\fR\x15primaryRecoveryPubKey\x124\n" +
+	"\x15primaryIdentityPubKey\x18\x04 \x01(\fR\x15primaryIdentityPubKey\x12H\n" +
+	"\x1foriginalCompanionIdentityPubKey\x18\x05 \x01(\fR\x1foriginalCompanionIdentityPubKey\"\xb0\x04\n" +
+	"\x1eCompanionRecoverySessionSigned\x12:\n" +
+	"\x18companionRecoverySession\x18\x01 \x01(\fR\x18companionRecoverySession\x12*\n" +
+	"\x10sessionSignature\x18\x02 \x01(\fR\x10sessionSignature\x120\n" +
+	"\x13delegationSignature\x18\x03 \x01(\fR\x13delegationSignature\x128\n" +
+	"\x17companionRecoveryPubKey\x18\x04 \x01(\fR\x17companionRecoveryPubKey\x12>\n" +
+	"\x1acompanionRecoveryTimestamp\x18\x05 \x01(\x03R\x1acompanionRecoveryTimestamp\x12H\n" +
+	"\x1fcompanionRecoveryKeyOriginalSig\x18\x06 \x01(\fR\x1fcompanionRecoveryKeyOriginalSig\x12>\n" +
+	"\x1acompanionRecoveryKeyNewSig\x18\a \x01(\fR\x1acompanionRecoveryKeyNewSig\x128\n" +
+	"\x17companionIdentityPubKey\x18\b \x01(\fR\x17companionIdentityPubKey\x126\n" +
+	"\x16companionKemCiphertext\x18\t \x01(\fR\x16companionKemCiphertext\"\xc4\x04\n" +
 	"\x12ClientPairingProps\x120\n" +
 	"\x13isChatDbLidMigrated\x18\x01 \x01(\bR\x13isChatDbLidMigrated\x124\n" +
 	"\x15isSyncdPureLidSession\x18\x02 \x01(\bR\x15isSyncdPureLidSession\x12F\n" +
@@ -1151,24 +1351,26 @@ func file_waCompanionReg_WACompanionReg_proto_rawDescGZIP() []byte {
 }
 
 var file_waCompanionReg_WACompanionReg_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_waCompanionReg_WACompanionReg_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_waCompanionReg_WACompanionReg_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_waCompanionReg_WACompanionReg_proto_goTypes = []any{
-	(DeviceProps_PlatformType)(0),         // 0: WACompanionReg.DeviceProps.PlatformType
-	(*DeviceProps)(nil),                   // 1: WACompanionReg.DeviceProps
-	(*CompanionEphemeralIdentity)(nil),    // 2: WACompanionReg.CompanionEphemeralIdentity
-	(*CompanionCommitment)(nil),           // 3: WACompanionReg.CompanionCommitment
-	(*ProloguePayload)(nil),               // 4: WACompanionReg.ProloguePayload
-	(*PrimaryEphemeralIdentity)(nil),      // 5: WACompanionReg.PrimaryEphemeralIdentity
-	(*PairingRequest)(nil),                // 6: WACompanionReg.PairingRequest
-	(*EncryptedPairingRequest)(nil),       // 7: WACompanionReg.EncryptedPairingRequest
-	(*ClientPairingProps)(nil),            // 8: WACompanionReg.ClientPairingProps
-	(*DeviceProps_HistorySyncConfig)(nil), // 9: WACompanionReg.DeviceProps.HistorySyncConfig
-	(*DeviceProps_AppVersion)(nil),        // 10: WACompanionReg.DeviceProps.AppVersion
+	(DeviceProps_PlatformType)(0),          // 0: WACompanionReg.DeviceProps.PlatformType
+	(*DeviceProps)(nil),                    // 1: WACompanionReg.DeviceProps
+	(*CompanionEphemeralIdentity)(nil),     // 2: WACompanionReg.CompanionEphemeralIdentity
+	(*CompanionCommitment)(nil),            // 3: WACompanionReg.CompanionCommitment
+	(*ProloguePayload)(nil),                // 4: WACompanionReg.ProloguePayload
+	(*PrimaryEphemeralIdentity)(nil),       // 5: WACompanionReg.PrimaryEphemeralIdentity
+	(*PairingRequest)(nil),                 // 6: WACompanionReg.PairingRequest
+	(*EncryptedPairingRequest)(nil),        // 7: WACompanionReg.EncryptedPairingRequest
+	(*CompanionRecoverySession)(nil),       // 8: WACompanionReg.CompanionRecoverySession
+	(*CompanionRecoverySessionSigned)(nil), // 9: WACompanionReg.CompanionRecoverySessionSigned
+	(*ClientPairingProps)(nil),             // 10: WACompanionReg.ClientPairingProps
+	(*DeviceProps_HistorySyncConfig)(nil),  // 11: WACompanionReg.DeviceProps.HistorySyncConfig
+	(*DeviceProps_AppVersion)(nil),         // 12: WACompanionReg.DeviceProps.AppVersion
 }
 var file_waCompanionReg_WACompanionReg_proto_depIdxs = []int32{
-	10, // 0: WACompanionReg.DeviceProps.version:type_name -> WACompanionReg.DeviceProps.AppVersion
+	12, // 0: WACompanionReg.DeviceProps.version:type_name -> WACompanionReg.DeviceProps.AppVersion
 	0,  // 1: WACompanionReg.DeviceProps.platformType:type_name -> WACompanionReg.DeviceProps.PlatformType
-	9,  // 2: WACompanionReg.DeviceProps.historySyncConfig:type_name -> WACompanionReg.DeviceProps.HistorySyncConfig
+	11, // 2: WACompanionReg.DeviceProps.historySyncConfig:type_name -> WACompanionReg.DeviceProps.HistorySyncConfig
 	0,  // 3: WACompanionReg.CompanionEphemeralIdentity.deviceType:type_name -> WACompanionReg.DeviceProps.PlatformType
 	3,  // 4: WACompanionReg.ProloguePayload.commitment:type_name -> WACompanionReg.CompanionCommitment
 	5,  // [5:5] is the sub-list for method output_type
@@ -1189,7 +1391,7 @@ func file_waCompanionReg_WACompanionReg_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_waCompanionReg_WACompanionReg_proto_rawDesc), len(file_waCompanionReg_WACompanionReg_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   10,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

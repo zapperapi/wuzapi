@@ -598,6 +598,7 @@ type HistorySync struct {
 	FavoriteStickers                      []*StickerMetadata              `protobuf:"bytes,22,rep,name=favoriteStickers" json:"favoriteStickers,omitempty"`
 	OmittedConversationMetadata           *OmittedConversationMetadata    `protobuf:"bytes,25,opt,name=omittedConversationMetadata" json:"omittedConversationMetadata,omitempty"`
 	OmittedConversationMetadataSnapshotID *string                         `protobuf:"bytes,26,opt,name=omittedConversationMetadataSnapshotID" json:"omittedConversationMetadataSnapshotID,omitempty"`
+	SpieKey                               []byte                          `protobuf:"bytes,27,opt,name=spieKey" json:"spieKey,omitempty"`
 	unknownFields                         protoimpl.UnknownFields
 	sizeCache                             protoimpl.SizeCache
 }
@@ -791,6 +792,13 @@ func (x *HistorySync) GetOmittedConversationMetadataSnapshotID() string {
 		return *x.OmittedConversationMetadataSnapshotID
 	}
 	return ""
+}
+
+func (x *HistorySync) GetSpieKey() []byte {
+	if x != nil {
+		return x.SpieKey
+	}
+	return nil
 }
 
 type OmittedConversationMetadata struct {
@@ -2406,21 +2414,22 @@ func (x *AutoDownloadSettings) GetDownloadDocuments() bool {
 }
 
 type StickerMetadata struct {
-	state             protoimpl.MessageState `protogen:"open.v1"`
-	URL               *string                `protobuf:"bytes,1,opt,name=URL" json:"URL,omitempty"`
-	FileSHA256        []byte                 `protobuf:"bytes,2,opt,name=fileSHA256" json:"fileSHA256,omitempty"`
-	FileEncSHA256     []byte                 `protobuf:"bytes,3,opt,name=fileEncSHA256" json:"fileEncSHA256,omitempty"`
-	MediaKey          []byte                 `protobuf:"bytes,4,opt,name=mediaKey" json:"mediaKey,omitempty"`
-	Mimetype          *string                `protobuf:"bytes,5,opt,name=mimetype" json:"mimetype,omitempty"`
-	Height            *uint32                `protobuf:"varint,6,opt,name=height" json:"height,omitempty"`
-	Width             *uint32                `protobuf:"varint,7,opt,name=width" json:"width,omitempty"`
-	DirectPath        *string                `protobuf:"bytes,8,opt,name=directPath" json:"directPath,omitempty"`
-	FileLength        *uint64                `protobuf:"varint,9,opt,name=fileLength" json:"fileLength,omitempty"`
-	Weight            *float32               `protobuf:"fixed32,10,opt,name=weight" json:"weight,omitempty"`
-	LastStickerSentTS *int64                 `protobuf:"varint,11,opt,name=lastStickerSentTS" json:"lastStickerSentTS,omitempty"`
-	IsLottie          *bool                  `protobuf:"varint,12,opt,name=isLottie" json:"isLottie,omitempty"`
-	ImageHash         *string                `protobuf:"bytes,13,opt,name=imageHash" json:"imageHash,omitempty"`
-	IsAvatarSticker   *bool                  `protobuf:"varint,14,opt,name=isAvatarSticker" json:"isAvatarSticker,omitempty"`
+	state             protoimpl.MessageState     `protogen:"open.v1"`
+	URL               *string                    `protobuf:"bytes,1,opt,name=URL" json:"URL,omitempty"`
+	FileSHA256        []byte                     `protobuf:"bytes,2,opt,name=fileSHA256" json:"fileSHA256,omitempty"`
+	FileEncSHA256     []byte                     `protobuf:"bytes,3,opt,name=fileEncSHA256" json:"fileEncSHA256,omitempty"`
+	MediaKey          []byte                     `protobuf:"bytes,4,opt,name=mediaKey" json:"mediaKey,omitempty"`
+	Mimetype          *string                    `protobuf:"bytes,5,opt,name=mimetype" json:"mimetype,omitempty"`
+	Height            *uint32                    `protobuf:"varint,6,opt,name=height" json:"height,omitempty"`
+	Width             *uint32                    `protobuf:"varint,7,opt,name=width" json:"width,omitempty"`
+	DirectPath        *string                    `protobuf:"bytes,8,opt,name=directPath" json:"directPath,omitempty"`
+	FileLength        *uint64                    `protobuf:"varint,9,opt,name=fileLength" json:"fileLength,omitempty"`
+	Weight            *float32                   `protobuf:"fixed32,10,opt,name=weight" json:"weight,omitempty"`
+	LastStickerSentTS *int64                     `protobuf:"varint,11,opt,name=lastStickerSentTS" json:"lastStickerSentTS,omitempty"`
+	IsLottie          *bool                      `protobuf:"varint,12,opt,name=isLottie" json:"isLottie,omitempty"`
+	ImageHash         *string                    `protobuf:"bytes,13,opt,name=imageHash" json:"imageHash,omitempty"`
+	IsAvatarSticker   *bool                      `protobuf:"varint,14,opt,name=isAvatarSticker" json:"isAvatarSticker,omitempty"`
+	Audio             *waSyncAction.StickerAudio `protobuf:"bytes,15,opt,name=audio" json:"audio,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -2551,6 +2560,13 @@ func (x *StickerMetadata) GetIsAvatarSticker() bool {
 		return *x.IsAvatarSticker
 	}
 	return false
+}
+
+func (x *StickerMetadata) GetAudio() *waSyncAction.StickerAudio {
+	if x != nil {
+		return x.Audio
+	}
+	return nil
 }
 
 type PastParticipants struct {
@@ -2745,7 +2761,7 @@ var File_waHistorySync_WAWebProtobufsHistorySync_proto protoreflect.FileDescript
 
 const file_waHistorySync_WAWebProtobufsHistorySync_proto_rawDesc = "" +
 	"\n" +
-	"-waHistorySync/WAWebProtobufsHistorySync.proto\x12\x19WAWebProtobufsHistorySync\x1a*waSyncAction/WAWebProtobufSyncAction.proto\x1a7waChatLockSettings/WAWebProtobufsChatLockSettings.proto\x1a\x1dwaE2E/WAWebProtobufsE2E.proto\x1a\x17waCommon/WACommon.proto\x1a\x1dwaWeb/WAWebProtobufsWeb.proto\x1a\x1dwaAea/WAWebProtobufsAea.proto\"\x87\x0f\n" +
+	"-waHistorySync/WAWebProtobufsHistorySync.proto\x12\x19WAWebProtobufsHistorySync\x1a*waSyncAction/WAWebProtobufSyncAction.proto\x1a7waChatLockSettings/WAWebProtobufsChatLockSettings.proto\x1a\x1dwaE2E/WAWebProtobufsE2E.proto\x1a\x17waCommon/WACommon.proto\x1a\x1dwaWeb/WAWebProtobufsWeb.proto\x1a\x1dwaAea/WAWebProtobufsAea.proto\"\xa1\x0f\n" +
 	"\vHistorySync\x12R\n" +
 	"\bsyncType\x18\x01 \x02(\x0e26.WAWebProtobufsHistorySync.HistorySync.HistorySyncTypeR\bsyncType\x12M\n" +
 	"\rconversations\x18\x02 \x03(\v2'.WAWebProtobufsHistorySync.ConversationR\rconversations\x12M\n" +
@@ -2772,7 +2788,8 @@ const file_waHistorySync_WAWebProtobufsHistorySync_proto_rawDesc = "" +
 	"\x16inlineContactsProvided\x18\x15 \x01(\bR\x16inlineContactsProvided\x12V\n" +
 	"\x10favoriteStickers\x18\x16 \x03(\v2*.WAWebProtobufsHistorySync.StickerMetadataR\x10favoriteStickers\x12x\n" +
 	"\x1bomittedConversationMetadata\x18\x19 \x01(\v26.WAWebProtobufsHistorySync.OmittedConversationMetadataR\x1bomittedConversationMetadata\x12T\n" +
-	"%omittedConversationMetadataSnapshotID\x18\x1a \x01(\tR%omittedConversationMetadataSnapshotID\"7\n" +
+	"%omittedConversationMetadataSnapshotID\x18\x1a \x01(\tR%omittedConversationMetadataSnapshotID\x12\x18\n" +
+	"\aspieKey\x18\x1b \x01(\fR\aspieKey\"7\n" +
 	"\x12BotAIWaitListState\x12\x0f\n" +
 	"\vIN_WAITLIST\x10\x00\x12\x10\n" +
 	"\fAI_AVAILABLE\x10\x01\"\xae\x01\n" +
@@ -2974,7 +2991,7 @@ const file_waHistorySync_WAWebProtobufsHistorySync_proto_rawDesc = "" +
 	"\x0edownloadImages\x18\x01 \x01(\bR\x0edownloadImages\x12$\n" +
 	"\rdownloadAudio\x18\x02 \x01(\bR\rdownloadAudio\x12$\n" +
 	"\rdownloadVideo\x18\x03 \x01(\bR\rdownloadVideo\x12,\n" +
-	"\x11downloadDocuments\x18\x04 \x01(\bR\x11downloadDocuments\"\xb9\x03\n" +
+	"\x11downloadDocuments\x18\x04 \x01(\bR\x11downloadDocuments\"\xf6\x03\n" +
 	"\x0fStickerMetadata\x12\x10\n" +
 	"\x03URL\x18\x01 \x01(\tR\x03URL\x12\x1e\n" +
 	"\n" +
@@ -2996,7 +3013,8 @@ const file_waHistorySync_WAWebProtobufsHistorySync_proto_rawDesc = "" +
 	"\x11lastStickerSentTS\x18\v \x01(\x03R\x11lastStickerSentTS\x12\x1a\n" +
 	"\bisLottie\x18\f \x01(\bR\bisLottie\x12\x1c\n" +
 	"\timageHash\x18\r \x01(\tR\timageHash\x12(\n" +
-	"\x0fisAvatarSticker\x18\x0e \x01(\bR\x0fisAvatarSticker\"\x86\x01\n" +
+	"\x0fisAvatarSticker\x18\x0e \x01(\bR\x0fisAvatarSticker\x12;\n" +
+	"\x05audio\x18\x0f \x01(\v2%.WAWebProtobufSyncAction.StickerAudioR\x05audio\"\x86\x01\n" +
 	"\x10PastParticipants\x12\x1a\n" +
 	"\bgroupJID\x18\x01 \x01(\tR\bgroupJID\x12V\n" +
 	"\x10pastParticipants\x18\x02 \x03(\v2*.WAWebProtobufsHistorySync.PastParticipantR\x10pastParticipants\"D\n" +
@@ -3073,6 +3091,7 @@ var file_waHistorySync_WAWebProtobufsHistorySync_proto_goTypes = []any{
 	(*waE2E.MemberLabel)(nil),                   // 35: WAWebProtobufsE2E.MemberLabel
 	(*waE2E.Message)(nil),                       // 36: WAWebProtobufsE2E.Message
 	(*waChatLockSettings.ChatLockSettings)(nil), // 37: WAWebProtobufsChatLockSettings.ChatLockSettings
+	(*waSyncAction.StickerAudio)(nil),           // 38: WAWebProtobufSyncAction.StickerAudio
 }
 var file_waHistorySync_WAWebProtobufsHistorySync_proto_depIdxs = []int32{
 	3,  // 0: WAWebProtobufsHistorySync.HistorySync.syncType:type_name -> WAWebProtobufsHistorySync.HistorySync.HistorySyncType
@@ -3120,12 +3139,13 @@ var file_waHistorySync_WAWebProtobufsHistorySync_proto_depIdxs = []int32{
 	28, // 42: WAWebProtobufsHistorySync.GlobalSettings.individualNotificationSettings:type_name -> WAWebProtobufsHistorySync.NotificationSettings
 	28, // 43: WAWebProtobufsHistorySync.GlobalSettings.groupNotificationSettings:type_name -> WAWebProtobufsHistorySync.NotificationSettings
 	37, // 44: WAWebProtobufsHistorySync.GlobalSettings.chatLockSettings:type_name -> WAWebProtobufsChatLockSettings.ChatLockSettings
-	13, // 45: WAWebProtobufsHistorySync.PastParticipants.pastParticipants:type_name -> WAWebProtobufsHistorySync.PastParticipant
-	46, // [46:46] is the sub-list for method output_type
-	46, // [46:46] is the sub-list for method input_type
-	46, // [46:46] is the sub-list for extension type_name
-	46, // [46:46] is the sub-list for extension extendee
-	0,  // [0:46] is the sub-list for field type_name
+	38, // 45: WAWebProtobufsHistorySync.StickerMetadata.audio:type_name -> WAWebProtobufSyncAction.StickerAudio
+	13, // 46: WAWebProtobufsHistorySync.PastParticipants.pastParticipants:type_name -> WAWebProtobufsHistorySync.PastParticipant
+	47, // [47:47] is the sub-list for method output_type
+	47, // [47:47] is the sub-list for method input_type
+	47, // [47:47] is the sub-list for extension type_name
+	47, // [47:47] is the sub-list for extension extendee
+	0,  // [0:47] is the sub-list for field type_name
 }
 
 func init() { file_waHistorySync_WAWebProtobufsHistorySync_proto_init() }

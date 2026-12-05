@@ -18,7 +18,7 @@ func TestCatalogBindingsMatchPinnedSpec(t *testing.T) {
 		QueryProductListCatalog:      "29053768057577183",
 		QueryProductSingleCollection: "40688642257401415",
 		BizCreateOrder:               "26486627094287046",
-		BizQueryOrder:                "26593811266898374",
+		BizQueryOrder:                "40795156080097952",
 	}
 	for name, wantID := range tests {
 		binding, ok := Lookup(name)

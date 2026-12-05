@@ -1,6 +1,6 @@
 {
   "sourceRevision": "74509efe262b37b26bed05486c9f4160db5e841b",
-  "waVersion": "2.3000.1056475087",
+  "waVersion": "2.3000.1057415513",
   "operations": {
     "DeleteNewsletter": {
       "documentId": "30062808666639665",
@@ -13,7 +13,7 @@
       "responseDiscriminator": "xwa_checkout_place_order"
     },
     "BizQueryOrder": {
-      "documentId": "26593811266898374",
+      "documentId": "40795156080097952",
       "kind": "query",
       "responseDiscriminator": "xwa_checkout_get_order_info"
     },

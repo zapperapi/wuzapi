@@ -17,7 +17,7 @@ const (
 
 const SourceRevision = "74509efe262b37b26bed05486c9f4160db5e841b"
 
-const WebVersion = "2.3000.1056475087"
+const WebVersion = "2.3000.1057415513"
 
 const (
 	BizCreateOrder               OperationName = "BizCreateOrder"
@@ -39,7 +39,7 @@ type Operation struct {
 
 var operations = map[OperationName]Operation{
 	BizCreateOrder:               {Name: BizCreateOrder, DocumentID: "26486627094287046", Kind: KindMutation, ResponseDiscriminator: "xwa_checkout_place_order"},
-	BizQueryOrder:                {Name: BizQueryOrder, DocumentID: "26593811266898374", Kind: KindQuery, ResponseDiscriminator: "xwa_checkout_get_order_info"},
+	BizQueryOrder:                {Name: BizQueryOrder, DocumentID: "40795156080097952", Kind: KindQuery, ResponseDiscriminator: "xwa_checkout_get_order_info"},
 	DeleteNewsletter:             {Name: DeleteNewsletter, DocumentID: "30062808666639665", Kind: KindMutation, ResponseDiscriminator: "xwa2_newsletter_delete_v2"},
 	QueryCatalog:                 {Name: QueryCatalog, DocumentID: "29516483177936279", Kind: KindQuery, ResponseDiscriminator: "xwa_product_catalog_get_product_catalog"},
 	QueryCatalogProduct:          {Name: QueryCatalogProduct, DocumentID: "28846496438335971", Kind: KindQuery, ResponseDiscriminator: "xwa_product_catalog_get_product"},

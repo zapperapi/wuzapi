@@ -176,6 +176,7 @@ const (
 	StatusAttribution_RLAttribution_RAY_BAN_META_GLASSES StatusAttribution_RLAttribution_Source = 1
 	StatusAttribution_RLAttribution_OAKLEY_META_GLASSES  StatusAttribution_RLAttribution_Source = 2
 	StatusAttribution_RLAttribution_HYPERNOVA_GLASSES    StatusAttribution_RLAttribution_Source = 3
+	StatusAttribution_RLAttribution_META_GLASSES         StatusAttribution_RLAttribution_Source = 4
 )
 
 // Enum value maps for StatusAttribution_RLAttribution_Source.
@@ -185,12 +186,14 @@ var (
 		1: "RAY_BAN_META_GLASSES",
 		2: "OAKLEY_META_GLASSES",
 		3: "HYPERNOVA_GLASSES",
+		4: "META_GLASSES",
 	}
 	StatusAttribution_RLAttribution_Source_value = map[string]int32{
 		"UNKNOWN":              0,
 		"RAY_BAN_META_GLASSES": 1,
 		"OAKLEY_META_GLASSES":  2,
 		"HYPERNOVA_GLASSES":    3,
+		"META_GLASSES":         4,
 	}
 )
 
@@ -907,6 +910,8 @@ type StatusAttribution_StatusTemplate struct {
 	TemplateID    *string                `protobuf:"bytes,1,opt,name=templateID" json:"templateID,omitempty"`
 	TemplateName  *string                `protobuf:"bytes,2,opt,name=templateName" json:"templateName,omitempty"`
 	ThumbnailURL  *string                `protobuf:"bytes,3,opt,name=thumbnailURL" json:"thumbnailURL,omitempty"`
+	IsAiGenerated *bool                  `protobuf:"varint,4,opt,name=isAiGenerated" json:"isAiGenerated,omitempty"`
+	CategoryID    *string                `protobuf:"bytes,5,opt,name=categoryID" json:"categoryID,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -958,6 +963,20 @@ func (x *StatusAttribution_StatusTemplate) GetTemplateName() string {
 func (x *StatusAttribution_StatusTemplate) GetThumbnailURL() string {
 	if x != nil && x.ThumbnailURL != nil {
 		return *x.ThumbnailURL
+	}
+	return ""
+}
+
+func (x *StatusAttribution_StatusTemplate) GetIsAiGenerated() bool {
+	if x != nil && x.IsAiGenerated != nil {
+		return *x.IsAiGenerated
+	}
+	return false
+}
+
+func (x *StatusAttribution_StatusTemplate) GetCategoryID() string {
+	if x != nil && x.CategoryID != nil {
+		return *x.CategoryID
 	}
 	return ""
 }
@@ -1034,7 +1053,7 @@ var File_waStatusAttributions_WAStatusAttributions_proto protoreflect.FileDescri
 
 const file_waStatusAttributions_WAStatusAttributions_proto_rawDesc = "" +
 	"\n" +
-	"/waStatusAttributions/WAStatusAttributions.proto\x12\x14WAStatusAttributions\"\xe8\x14\n" +
+	"/waStatusAttributions/WAStatusAttributions.proto\x12\x14WAStatusAttributions\"\xc1\x15\n" +
 	"\x11StatusAttribution\x12]\n" +
 	"\rstatusReshare\x18\x03 \x01(\v25.WAStatusAttributions.StatusAttribution.StatusReshareH\x00R\rstatusReshare\x12]\n" +
 	"\rexternalShare\x18\x04 \x01(\v25.WAStatusAttributions.StatusAttribution.ExternalShareH\x00R\rexternalShare\x12E\n" +
@@ -1049,14 +1068,15 @@ const file_waStatusAttributions_WAStatusAttributions_proto_rawDesc = "" +
 	"\x06source\x18\x01 \x01(\x0e2C.WAStatusAttributions.StatusAttribution.AiCreatedAttribution.SourceR\x06source\")\n" +
 	"\x06Source\x12\v\n" +
 	"\aUNKNOWN\x10\x00\x12\x12\n" +
-	"\x0eSTATUS_MIMICRY\x10\x01\x1a\xc6\x01\n" +
+	"\x0eSTATUS_MIMICRY\x10\x01\x1a\xd8\x01\n" +
 	"\rRLAttribution\x12T\n" +
-	"\x06source\x18\x01 \x01(\x0e2<.WAStatusAttributions.StatusAttribution.RLAttribution.SourceR\x06source\"_\n" +
+	"\x06source\x18\x01 \x01(\x0e2<.WAStatusAttributions.StatusAttribution.RLAttribution.SourceR\x06source\"q\n" +
 	"\x06Source\x12\v\n" +
 	"\aUNKNOWN\x10\x00\x12\x18\n" +
 	"\x14RAY_BAN_META_GLASSES\x10\x01\x12\x17\n" +
 	"\x13OAKLEY_META_GLASSES\x10\x02\x12\x15\n" +
-	"\x11HYPERNOVA_GLASSES\x10\x03\x1a\xa3\x03\n" +
+	"\x11HYPERNOVA_GLASSES\x10\x03\x12\x10\n" +
+	"\fMETA_GLASSES\x10\x04\x1a\xa3\x03\n" +
 	"\rExternalShare\x12\x1c\n" +
 	"\tactionURL\x18\x01 \x01(\tR\tactionURL\x12T\n" +
 	"\x06source\x18\x02 \x01(\x0e2<.WAStatusAttributions.StatusAttribution.ExternalShare.SourceR\x06source\x12\x1a\n" +
@@ -1108,13 +1128,17 @@ const file_waStatusAttributions_WAStatusAttributions_proto_rawDesc = "" +
 	"\x11artistAttribution\x18\x05 \x01(\tR\x11artistAttribution\x12\x1e\n" +
 	"\n" +
 	"isExplicit\x18\x06 \x01(\bR\n" +
-	"isExplicit\x1ax\n" +
+	"isExplicit\x1a\xbe\x01\n" +
 	"\x0eStatusTemplate\x12\x1e\n" +
 	"\n" +
 	"templateID\x18\x01 \x01(\tR\n" +
 	"templateID\x12\"\n" +
 	"\ftemplateName\x18\x02 \x01(\tR\ftemplateName\x12\"\n" +
-	"\fthumbnailURL\x18\x03 \x01(\tR\fthumbnailURL\"\x88\x02\n" +
+	"\fthumbnailURL\x18\x03 \x01(\tR\fthumbnailURL\x12$\n" +
+	"\risAiGenerated\x18\x04 \x01(\bR\risAiGenerated\x12\x1e\n" +
+	"\n" +
+	"categoryID\x18\x05 \x01(\tR\n" +
+	"categoryID\"\x88\x02\n" +
 	"\x04Type\x12\v\n" +
 	"\aUNKNOWN\x10\x00\x12\v\n" +
 	"\aRESHARE\x10\x01\x12\x12\n" +

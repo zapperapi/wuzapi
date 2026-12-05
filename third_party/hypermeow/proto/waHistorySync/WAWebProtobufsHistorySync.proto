@@ -61,6 +61,7 @@ message HistorySync {
 	repeated StickerMetadata favoriteStickers = 22;
 	optional OmittedConversationMetadata omittedConversationMetadata = 25;
 	optional string omittedConversationMetadataSnapshotID = 26;
+	optional bytes spieKey = 27;
 }
 
 message OmittedConversationMetadata {
@@ -288,6 +289,7 @@ message StickerMetadata {
 	optional bool isLottie = 12;
 	optional string imageHash = 13;
 	optional bool isAvatarSticker = 14;
+	optional WAWebProtobufSyncAction.StickerAudio audio = 15;
 }
 
 message PastParticipants {

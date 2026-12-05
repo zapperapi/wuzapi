@@ -99,6 +99,13 @@ message StickerPackMessage {
 	}
 
 	message Sticker {
+		message Audio {
+			optional string fileName = 1;
+			optional bytes fileSHA256 = 2;
+			optional string mimetype = 3;
+			optional bytes waveform = 4;
+		}
+
 		optional string fileName = 1;
 		optional bool isAnimated = 2;
 		repeated string emojis = 3;
@@ -106,6 +113,7 @@ message StickerPackMessage {
 		optional bool isLottie = 5;
 		optional string mimetype = 6;
 		optional int32 premium = 7;
+		optional Audio audio = 8;
 	}
 
 	optional string stickerPackID = 1;
@@ -331,6 +339,16 @@ message SecretEncryptedMessage {
 	optional bytes encIV = 3;
 	optional SecretEncType secretEncType = 4;
 	optional string remoteKeyID = 5;
+}
+
+message ChatModeFutureProof {
+	enum ChatMode {
+		NOTIFIED = 0;
+		READ_ONLY = 1;
+		BLOCKED = 2;
+	}
+
+	optional ChatMode chatMode = 1;
 }
 
 message GroupInviteMessage {
@@ -931,6 +949,7 @@ message RequestWelcomeMessageMetadata {
 	enum WelcomeTrigger {
 		CHAT_OPEN = 0;
 		COMPANION_PAIRING = 1;
+		NON_META_AI_ACTIVATION = 2;
 	}
 
 	enum LocalChatState {
@@ -994,6 +1013,7 @@ message ProtocolMessage {
 		MEMBERSHIP_FORM_KEY_FINGERPRINT_VERIFICATION = 43;
 		GROUP_ROOT_KEY_SHARE = 44;
 		DRAFT_MESSAGE_SYNC = 45;
+		COMPANION_RECOVERY_KEY_DISTRIBUTION = 46;
 	}
 
 	optional WACommon.MessageKey key = 1;
@@ -1035,6 +1055,13 @@ message ProtocolMessage {
 	optional GroupRootKeyShare groupRootKeyShare = 41;
 	optional MessageEditDisplayType messageEditDisplayType = 42;
 	optional DraftMessageSync draftMessageSync = 43;
+	optional CompanionRecoveryKeyDistribution companionRecoveryKeyDistribution = 44;
+}
+
+message CompanionRecoveryKeyDistribution {
+	optional bytes primaryRecoveryPubKey = 1;
+	optional int64 recoveryKeyDistributionTimestamp = 2;
+	optional bytes primaryRecoveryKemPubKey = 3;
 }
 
 message CloudAPIThreadControlNotification {
@@ -1364,6 +1391,7 @@ message ContextInfo {
 		STREAMED_VIDEO_CHILD = 12;
 		ORIGINAL_VIDEO_CHILD = 13;
 		ORIGINAL_IMAGE_CHILD = 14;
+		STREAMED_HEVC_VIDEO_CHILD = 15;
 	}
 
 	enum StatusAttributionType {
@@ -1556,6 +1584,7 @@ message ContextInfo {
 		optional bool canRequestFeedback = 3;
 		optional bool canBeReshared = 4;
 		optional bool canReceiveMultiReact = 5;
+		optional bool canReceivePersonalizedQuickReplyEmojis = 6;
 	}
 
 	message QuestionReplyQuotedMessage {
@@ -1672,6 +1701,7 @@ message MessageAssociation {
 		STREAMED_HD_VIDEO_DUAL_UPLOAD = 22;
 		ORIGINAL_VIDEO_DUAL_UPLOAD = 23;
 		ORIGINAL_IMAGE_DUAL_UPLOAD = 24;
+		STREAMED_HEVC_VIDEO_DUAL_UPLOAD = 25;
 	}
 
 	optional AssociationType associationType = 1;
@@ -1717,6 +1747,7 @@ message MessageContextInfo {
 	optional bytes associatedPrimaryIdentityKey = 19;
 	optional string teeContextAnchorMessageID = 20;
 	optional WACommon.ACP2Setting acp2Setting = 21;
+	optional ChatModeFutureProof chatModeFutureProof = 23;
 }
 
 message InteractiveAnnotation {
@@ -1732,6 +1763,7 @@ message InteractiveAnnotation {
 		bool embeddedAction = 6;
 		TapLinkAction tapAction = 7;
 		StatusPixKey pixKey = 9;
+		StickerMessage sticker = 10;
 	}
 
 	repeated Point polygonVertices = 1;
@@ -1961,6 +1993,7 @@ message Message {
 	optional VpcRequestMessage vpcRequestMessage = 139;
 	optional VideoMessage instantVideoMessage = 140;
 	optional PaymentDetailsMessage paymentDetailsMessage = 141;
+	optional FutureProofMessage audioStickerPackMessage = 142;
 }
 
 message AlbumMessage {
@@ -2117,6 +2150,7 @@ message PollCreationMessage {
 	optional int64 endTime = 9;
 	optional bool hideParticipantName = 10;
 	optional bool allowAddOption = 11;
+	optional bool shuffleOptions = 12;
 }
 
 message StickerSyncRMRMessage {
@@ -2400,6 +2434,7 @@ message SendPaymentMessage {
 	optional WACommon.MessageKey requestMessageKey = 3;
 	optional PaymentBackground background = 4;
 	optional string transactionData = 5;
+	optional PaymentGift gift = 6;
 }
 
 message ContactsArrayMessage {
@@ -2589,6 +2624,7 @@ message AudioMessage {
 	optional fixed32 backgroundArgb = 20;
 	optional bool viewOnce = 21;
 	optional string accessibilityLabel = 22;
+	optional string caption = 24;
 }
 
 message DocumentMessage {
@@ -2781,6 +2817,21 @@ message Money {
 	optional int64 value = 1;
 	optional uint32 offset = 2;
 	optional string currencyCode = 3;
+}
+
+message PaymentGift {
+	enum Occasion {
+		UNKNOWN = 0;
+		BIRTHDAY = 1;
+		NEW_YEAR = 2;
+		CHRISTMAS = 3;
+	}
+
+	optional uint32 version = 1;
+	optional string look = 2;
+	optional uint32 design = 3;
+	optional int64 seed = 4;
+	optional Occasion occasion = 5;
 }
 
 message ActionLink {
