@@ -147,8 +147,48 @@ func signalKill(userID string) {
 		return
 	}
 	select {
-	case ch <- true:
+	case ch <- killTerminate:
 	default:
+	}
+}
+
+// Valores enviados no canal de encerramento de uma sessão. killTerminate é o
+// encerramento de sempre (logout, desconexão, exclusão): o goroutine da sessão
+// grava users.connected=0. killReplace vem da troca de cliente no connect
+// (feature 035, research R5): a sessão continua vinculada, então o goroutine
+// só sai, sem tocar no banco nem no clientManager, que já pertence ao cliente
+// novo.
+const (
+	killTerminate = true
+	killReplace   = false
+)
+
+// replaceSession encerra o cliente atual de userID para o connect criar outro,
+// sem marcar a sessão como desconectada no banco. Remove primeiro o handler de
+// eventos, para nenhum evento do cliente anterior chegar ao webhook depois da
+// troca, e só então desconecta e libera o canal de encerramento.
+func replaceSession(userID string) {
+	old := clientManager.GetWhatsmeowClient(userID)
+	if mycli := clientManager.GetMyClient(userID); mycli != nil {
+		if mycli.WAClient != nil {
+			mycli.WAClient.RemoveEventHandler(mycli.eventHandlerID)
+		}
+		if mycli.callEngine != nil {
+			mycli.callEngine.dropInstanceCall("session-replaced")
+			mycli.callEngine.close()
+		}
+	}
+	if old != nil {
+		old.Disconnect()
+	}
+	clientManager.detachSession(userID)
+	clientManager.deleteSessionState(userID)
+	if ch, ok := getKillChannel(userID); ok {
+		deleteKillChannel(userID, ch)
+		select {
+		case ch <- killReplace:
+		default:
+		}
 	}
 }
 
@@ -376,6 +416,10 @@ func main() {
 			Str("role", filepath.Base(os.Args[0])).
 			Logger()
 	}
+
+	// Linhas de conexão e logs da biblioteca (feature 035): mesma saída, nível
+	// min(WUZAPI_LOG_LEVEL, warn).
+	configureConnectionLogger(log.Logger, logLevel)
 
 	// Setup timezone (after logger is configured)
 	tz := os.Getenv("TZ")

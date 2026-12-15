@@ -53,6 +53,8 @@ func (cli *Client) handleStreamError(ctx context.Context, node *waBinary.Node) {
 		// This seems to happen when the server wants to restart or something.
 		// The disconnection will be emitted as an events.Disconnected and then the auto-reconnect will do its thing.
 		cli.Log.Warnf("Got 503 stream error, assuming automatic reconnect will handle it")
+		// WUZAPI PATCH 19: expõe a recusa à aplicação.
+		go cli.dispatchEvent(&events.ConnectFailureRetrying{Reason: events.ConnectFailureServiceUnavailable, Stream: true})
 	case cli.RefreshCAT != nil && (code == events.ConnectFailureCATInvalid.NumberString() || code == events.ConnectFailureCATExpired.NumberString()):
 		cli.Log.Infof("Got %s stream error, refreshing CAT before reconnecting...", code)
 		cli.socketLock.RLock()
@@ -149,6 +151,8 @@ func (cli *Client) handleConnectFailure(ctx context.Context, node *waBinary.Node
 		}
 	} else if willAutoReconnect {
 		cli.Log.Warnf("Got %d/%s connect failure, assuming automatic reconnect will handle it", int(reason), message)
+		// WUZAPI PATCH 19: expõe a recusa à aplicação.
+		go cli.dispatchEvent(&events.ConnectFailureRetrying{Reason: reason, Message: message})
 	} else {
 		cli.Log.Warnf("Unknown connect failure: %s", node)
 		go cli.dispatchEvent(&events.ConnectFailure{Reason: reason, Message: message, Raw: node})

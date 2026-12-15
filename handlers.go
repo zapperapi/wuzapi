@@ -272,12 +272,25 @@ func (s *server) Connect() http.HandlerFunc {
 			return
 		}
 
-		if clientManager.GetWhatsmeowClient(txtid) != nil {
-			isConnected := clientManager.GetWhatsmeowClient(txtid).IsConnected()
-			if isConnected == true {
-				s.Respond(w, r, http.StatusInternalServerError, errors.New("already connected"))
+		// Um cliente por sessão (feature 035, research R5): nunca criar um
+		// segundo cliente enquanto o atual está conectado ou a biblioteca ainda
+		// o reconecta. Só um cliente parado é trocado, e a troca não marca a
+		// sessão como desconectada.
+		switch decision := decideConnect(txtid, time.Now()); decision {
+		case connectAlreadyConnected:
+			s.Respond(w, r, http.StatusConflict, errors.New("already connected"))
+			return
+		case connectReconnecting:
+			responseJson, err := json.Marshal(map[string]interface{}{"webhook": webhook, "jid": jid, "details": "reconnecting"})
+			if err != nil {
+				s.Respond(w, r, http.StatusInternalServerError, err)
 				return
 			}
+			s.Respond(w, r, http.StatusAccepted, string(responseJson))
+			return
+		case connectReplace:
+			log.Warn().Str("instanceId", txtid).Msg("Replacing stale session client")
+			replaceSession(txtid)
 		}
 
 		// Resolve which events to subscribe. With no subscribe list, preserve the
@@ -850,6 +863,7 @@ func (s *server) GetStatus() http.HandlerFunc {
 			"profile_picture_url": profilePictureURL,
 			"connected":           isConnected,
 			"loggedIn":            isLoggedIn,
+			"paired":              sessionPaired(waClient, userInfo.Get("Jid")),
 			"isBusiness":          isBusiness,
 			"token":               userInfo.Get("Token"),
 			"jid":                 jid,

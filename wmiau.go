@@ -545,7 +545,10 @@ func (s *server) startClient(userID string, textjid string, token string, kill c
 	if *waDebug != "" {
 		client = whatsmeow.NewClient(deviceStore, clientLog)
 	} else {
-		client = whatsmeow.NewClient(deviceStore, nil)
+		// Feature 035: sem -wadebug, a biblioteca loga pelo connectionLogger,
+		// com a instância identificada e o texto redigido. Antes era nil, e as
+		// recusas de login sumiam.
+		client = whatsmeow.NewClient(deviceStore, newWALogger(userID))
 	}
 
 	// A cópia de etiquetas e respostas rápidas do manager se reconstrói pela
@@ -555,6 +558,7 @@ func (s *server) startClient(userID string, textjid string, token string, kill c
 
 	// Now we can use the client with the manager
 	clientManager.SetWhatsmeowClient(userID, client)
+	clientManager.startSessionState(userID, time.Now())
 
 	store.DeviceProps.PlatformType = getPlatformTypeEnum(*platformType)
 	store.DeviceProps.Os = osName
@@ -770,6 +774,7 @@ func (s *server) startClient(userID string, textjid string, token string, kill c
 				Int("attempts", maxConnectionRetries).
 				Msg("Failed to connect to WhatsApp after all retry attempts")
 
+			clientManager.deleteSessionState(userID)
 			clientManager.DeleteWhatsmeowClient(userID)
 			clientManager.DeleteMyClient(userID)
 			clientManager.DeleteHTTPClient(userID)
@@ -797,9 +802,24 @@ func (s *server) startClient(userID string, textjid string, token string, kill c
 	// channel (passed in directly, so this goroutine always owns its own channel
 	// even if a reconnect replaces the map entry) instead of polling — this parks
 	// the goroutine with zero CPU and no per-second mutex access.
-	<-kill
+	s.finishSession(userID, client, kill, <-kill)
+}
+
+// finishSession encerra o goroutine de uma sessão depois do sinal de kill. Na
+// troca de cliente (killReplace), replaceSession já removeu os handlers, desligou
+// o cliente e entregou o clientManager ao cliente novo: aqui só se libera o
+// canal, e users.connected continua 1. Nos demais encerramentos, o cliente é
+// desligado e a sessão é marcada como desconectada.
+func (s *server) finishSession(userID string, client *whatsmeow.Client, kill chan bool, signal bool) {
+	if signal == killReplace {
+		log.Info().Str("userid", userID).Msg("Session client replaced")
+		client.Disconnect()
+		deleteKillChannel(userID, kill)
+		return
+	}
 	log.Info().Str("userid", userID).Msg("Received kill signal")
 	client.Disconnect()
+	clientManager.deleteSessionState(userID)
 	clientManager.DeleteWhatsmeowClient(userID)
 	clientManager.DeleteMyClient(userID)
 	clientManager.DeleteHTTPClient(userID)
@@ -820,6 +840,9 @@ func fileToBase64(filepath string) (string, string, error) {
 
 func (mycli *MyClient) myEventHandler(rawEvt interface{}) {
 	txtid := mycli.userID
+	// Estado de sessão usado pelo POST /session/connect (feature 035): só os
+	// eventos de conexão mudam o estado; os demais são ignorados.
+	markConnectionEvent(mycli.userID, rawEvt)
 	postmap := make(map[string]interface{})
 	postmap["event"] = rawEvt
 	dowebhook := 0
@@ -844,6 +867,9 @@ func (mycli *MyClient) myEventHandler(rawEvt interface{}) {
 	case *events.Connected, *events.PushNameSetting:
 		postmap["type"] = "Connected"
 		dowebhook = 1
+		if _, ok := evt.(*events.Connected); ok {
+			logConnectionEvent(txtid, "Connected", nil)
+		}
 		// No call survives a (re)connection: the engine's state is in memory only.
 		// Telling the platform so is what lets it close records left ACTIVE by a
 		// restart, instead of leaving the instance pinned to a ghost call
@@ -983,8 +1009,10 @@ func (mycli *MyClient) myEventHandler(rawEvt interface{}) {
 			}()
 		}
 	case *events.StreamReplaced:
-		log.Info().Msg("Received StreamReplaced event")
-		return
+		// Feature 035: a sessão aberta em outro lugar chega ao manager.
+		postmap["type"] = "StreamReplaced"
+		dowebhook = 1
+		logConnectionEvent(txtid, "StreamReplaced", nil)
 	case *events.Message:
 		// Processar mensagens em goroutine para não bloquear a fila de eventos:
 		// em grupos grandes muitas mensagens chegam em sequência e o processamento
@@ -1654,7 +1682,7 @@ func (mycli *MyClient) myEventHandler(rawEvt interface{}) {
 	case *events.LoggedOut:
 		postmap["type"] = "LoggedOut"
 		dowebhook = 1
-		log.Info().Str("reason", evt.Reason.String()).Msg("Logged out")
+		logConnectionEvent(txtid, "LoggedOut", map[string]interface{}{"reason": int(evt.Reason), "onConnect": evt.OnConnect})
 		defer func() {
 			// Use a non-blocking send to prevent a deadlock if the receiver has already terminated.
 			signalKill(mycli.userID)
@@ -1692,11 +1720,27 @@ func (mycli *MyClient) myEventHandler(rawEvt interface{}) {
 	case *events.Disconnected:
 		postmap["type"] = "Disconnected"
 		dowebhook = 1
-		log.Info().Str("reason", fmt.Sprintf("%+v", evt)).Msg("Disconnected from Whatsapp")
+		logConnectionEvent(txtid, "Disconnected", nil)
 	case *events.ConnectFailure:
 		postmap["type"] = "ConnectFailure"
 		dowebhook = 1
-		log.Error().Str("reason", fmt.Sprintf("%+v", evt)).Msg("Failed to connect to Whatsapp")
+		// Sem o nó cru (Raw): ele pode conter JIDs.
+		postmap["event"] = map[string]interface{}{
+			"Reason":  int(evt.Reason),
+			"Message": redactWhatsAppText(evt.Message),
+		}
+		logConnectionEvent(txtid, "ConnectFailure", map[string]interface{}{"reason": int(evt.Reason), "message": evt.Message})
+	case *events.ConnectFailureRetrying:
+		// Feature 035 (WUZAPI PATCH 19): recusa do WhatsApp que a biblioteca
+		// trata com o auto-reconnect.
+		postmap["type"] = "ConnectFailureRetrying"
+		dowebhook = 1
+		postmap["event"] = map[string]interface{}{
+			"Reason":  int(evt.Reason),
+			"Message": redactWhatsAppText(evt.Message),
+			"Stream":  evt.Stream,
+		}
+		logConnectionEvent(txtid, "ConnectFailureRetrying", map[string]interface{}{"reason": int(evt.Reason), "message": evt.Message, "stream": evt.Stream})
 	case *events.UndecryptableMessage:
 		postmap["type"] = "UndecryptableMessage"
 		dowebhook = 1
@@ -1728,23 +1772,25 @@ func (mycli *MyClient) myEventHandler(rawEvt interface{}) {
 	case *events.KeepAliveRestored:
 		postmap["type"] = "KeepAliveRestored"
 		dowebhook = 1
-		log.Info().Msg("Keep alive restored")
+		logConnectionEvent(txtid, "KeepAliveRestored", nil)
 	case *events.KeepAliveTimeout:
 		postmap["type"] = "KeepAliveTimeout"
 		dowebhook = 1
-		log.Warn().Msg("Keep alive timeout")
+		logConnectionEvent(txtid, "KeepAliveTimeout", map[string]interface{}{"errorCount": evt.ErrorCount})
 	case *events.ClientOutdated:
 		postmap["type"] = "ClientOutdated"
 		dowebhook = 1
-		log.Warn().Msg("Client outdated")
+		logConnectionEvent(txtid, "ClientOutdated", nil)
 	case *events.TemporaryBan:
 		postmap["type"] = "TemporaryBan"
 		dowebhook = 1
-		log.Info().Msg("Temporary ban")
+		logConnectionEvent(txtid, "TemporaryBan", map[string]interface{}{"code": int(evt.Code), "expire": evt.Expire.String()})
 	case *events.StreamError:
 		postmap["type"] = "StreamError"
 		dowebhook = 1
-		log.Error().Str("code", evt.Code).Msg("Stream error")
+		// Sem o nó cru (Raw): ele pode conter JIDs.
+		postmap["event"] = map[string]interface{}{"Code": evt.Code}
+		logConnectionEvent(txtid, "StreamError", map[string]interface{}{"code": evt.Code})
 	case *events.PairError:
 		postmap["type"] = "PairError"
 		dowebhook = 1

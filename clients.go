@@ -19,6 +19,9 @@ type ClientManager struct {
 	// in-memory only — if wuzapi restarts between send and vote, plaintext
 	// resolution is skipped and the webhook falls back to hashes only.
 	pollOptions map[string]map[string][]string
+	// sessionStates guarda, por instância, se o cliente ativo está em
+	// reconexão e quando deu o último sinal de vida (session_state.go).
+	sessionStates map[string]waSessionState
 }
 
 func NewClientManager() *ClientManager {
@@ -27,7 +30,19 @@ func NewClientManager() *ClientManager {
 		httpClients:      make(map[string]*resty.Client),
 		myClients:        make(map[string]*MyClient),
 		pollOptions:      make(map[string]map[string][]string),
+		sessionStates:    make(map[string]waSessionState),
 	}
+}
+
+// detachSession remove o cliente, o MyClient e o cliente HTTP da instância sem
+// apagar as opções de enquete já enviadas, usado na troca de cliente: a sessão
+// continua a mesma, e os votos que chegarem depois ainda resolvem o texto.
+func (cm *ClientManager) detachSession(userID string) {
+	cm.Lock()
+	defer cm.Unlock()
+	delete(cm.whatsmeowClients, userID)
+	delete(cm.myClients, userID)
+	delete(cm.httpClients, userID)
 }
 
 func (cm *ClientManager) SetWhatsmeowClient(userID string, client *whatsmeow.Client) {
