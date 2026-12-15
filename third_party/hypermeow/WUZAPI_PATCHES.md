@@ -458,6 +458,29 @@ Quando a investigação terminar, manter só o formato que o servidor aceita e r
 - **Não testado com conta real.** O resultado em aparelho entra nos spikes S1 a S3 e S8
   (`specs/033-paridade-device-media/spikes.md`).
 
+## 19. Evento `ConnectFailureRetrying` nas recusas tratadas pelo auto-reconnect
+
+- **Arquivos:** `types/events/events.go` (tipo `ConnectFailureRetrying`), `connectionevents.go`
+  (`handleConnectFailure`, ramo `willAutoReconnect`, e `handleStreamError`, ramo `code == "503"`)
+  e `connectionevents_test.go`.
+- **Problema:** quando o servidor do WhatsApp recusa o login com `500` ou `503`, ou encerra o
+  stream com `503`, a biblioteca só escreve uma linha de log e conta com o auto-reconnect. Nenhum
+  evento chega à aplicação, e o wuzapi criava o cliente com logger `nil`: a recusa sumia.
+- **Evidência:** incidente de 14/12/2026 (spec 035). 55 instâncias `device` caíram entre 02:24 e
+  04:07 (BRT), durante uma instabilidade da Meta. A causa só chegou à equipe por um grupo externo,
+  em que outro deploy de whatsmeow registrou `Got 500/biz vname fetch error connect failure,
+  assuming automatic reconnect will handle it` às 05:33:49 UTC.
+- **Mudança:** novo `events.ConnectFailureRetrying{Reason, Message, Stream}`, despachado com
+  `go cli.dispatchEvent(...)` nos dois ramos. A reconexão automática não muda. As renovações de
+  CAT (`413` e `414`) ficam de fora: são rotação de credencial, não indisponibilidade do
+  WhatsApp, e a falha da renovação já emite `CATRefreshError`.
+- **Protocolo:** o patch não altera nós, atributos nem versões enviados ao WhatsApp. Só expõe um
+  sinal que a biblioteca já recebe. Não há bundle a comparar (Princípio IX).
+- **Testes:** testes de tabela em `connectionevents_test.go`: `<failure reason="500"
+  message="biz vname fetch error">` e `<failure reason="503">` emitem o evento e mantêm o
+  auto-reconnect; `<failure reason="401">` continua emitindo só `LoggedOut`; `<stream:error
+  code="503">` emite o evento com `Stream = true`.
+
 ## Como atualizar a base
 
 1. Trocar o conteúdo desta pasta pela nova versão do fork.

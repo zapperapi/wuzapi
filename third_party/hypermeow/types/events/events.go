@@ -255,6 +255,19 @@ type CATRefreshError struct {
 	Error error
 }
 
+// ConnectFailureRetrying is emitted when the server refuses the connection with a
+// reason that the client handles by reconnecting automatically (500 and 503 on
+// login, or a 503 stream error). The reconnect behavior does not change.
+//
+// WUZAPI PATCH 19 (WUZAPI_PATCHES.md): upstream only logs these refusals, so an
+// application with no logger never learns why the session is down.
+type ConnectFailureRetrying struct {
+	Reason  ConnectFailureReason
+	Message string
+	// Stream is true when the refusal came as a stream error, not a <failure> node.
+	Stream bool
+}
+
 // StreamError is emitted when the WhatsApp server sends a <stream:error> node with an unknown code.
 //
 // Known codes are handled internally and emitted as different events (e.g. LoggedOut).

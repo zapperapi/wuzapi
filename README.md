@@ -182,6 +182,26 @@ WUZAPI_PORT=8080 # Port for the WuzAPI server
 WUZAPI_GLOBAL_WEBHOOK= # Global webhook URL for all instances
 ```
 
+#### Logs (ZapperHub)
+
+```
+WUZAPI_LOG_LEVEL=error       # nível geral: trace, debug, info, warn ou error (padrão: error)
+WUZAPI_WA_LOG_LEVEL=warn     # nível mínimo das mensagens da biblioteca: debug, info, warn ou error (padrão: warn)
+```
+
+* **Linhas de conexão.** Os eventos de conexão (`Connected`, `Disconnected`, `LoggedOut`,
+  `ConnectFailure`, `ConnectFailureRetrying`, `StreamError`, `StreamReplaced`, `TemporaryBan`,
+  `ClientOutdated`, `KeepAliveTimeout` e `KeepAliveRestored`) saem em `warn`, com `instanceId` e o
+  motivo ou código, pelo `connectionLogger`. Ele usa a mesma saída do log geral com nível
+  `min(WUZAPI_LOG_LEVEL, warn)`, então essas linhas aparecem com qualquer nível geral, inclusive
+  `error`, sem trazer as mensagens rotineiras de `info`.
+* **Mensagens da biblioteca.** Sem `-wadebug`, o cliente de cada sessão loga pelo mesmo
+  `connectionLogger`, com `instanceId` e `module` (`Client`, `Client/Recv`...), filtrado por
+  `WUZAPI_WA_LOG_LEVEL`. JIDs e sequências de 8 ou mais dígitos viram `***` antes de ir para o
+  log ou para o campo `Message` dos eventos enviados por webhook.
+* **Produção.** Usar `-logtype json`. No modo `console`, o QR Code de pareamento é impresso no
+  stdout; no modo `json`, não.
+
 ### RabbitMQ Integration
 WuzAPI supports sending WhatsApp events to a RabbitMQ queue for global event distribution. When enabled, all WhatsApp events will be published to the specified queue regardless of individual user webhook configurations.
 
