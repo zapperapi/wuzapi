@@ -17,7 +17,7 @@ const (
 
 const SourceRevision = "74509efe262b37b26bed05486c9f4160db5e841b"
 
-const WebVersion = "2.3000.1057415513"
+const WebVersion = "2.3000.1060532718"
 
 const (
 	BizCreateOrder               OperationName = "BizCreateOrder"

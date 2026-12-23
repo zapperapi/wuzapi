@@ -963,6 +963,7 @@ type DeviceCapabilities_NewsletterChatsMigration struct {
 	EffectiveMigrated *bool                  `protobuf:"varint,1,opt,name=effectiveMigrated" json:"effectiveMigrated,omitempty"`
 	CountdownEndsAt   *int64                 `protobuf:"varint,2,opt,name=countdownEndsAt" json:"countdownEndsAt,omitempty"`
 	RolledBack        *bool                  `protobuf:"varint,3,opt,name=rolledBack" json:"rolledBack,omitempty"`
+	ChannelsFolder    *bool                  `protobuf:"varint,4,opt,name=channelsFolder" json:"channelsFolder,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -1014,6 +1015,13 @@ func (x *DeviceCapabilities_NewsletterChatsMigration) GetCountdownEndsAt() int64
 func (x *DeviceCapabilities_NewsletterChatsMigration) GetRolledBack() bool {
 	if x != nil && x.RolledBack != nil {
 		return *x.RolledBack
+	}
+	return false
+}
+
+func (x *DeviceCapabilities_NewsletterChatsMigration) GetChannelsFolder() bool {
+	if x != nil && x.ChannelsFolder != nil {
+		return *x.ChannelsFolder
 	}
 	return false
 }
@@ -1154,7 +1162,7 @@ var File_waDeviceCapabilities_WAWebProtobufsDeviceCapabilities_proto protoreflec
 
 const file_waDeviceCapabilities_WAWebProtobufsDeviceCapabilities_proto_rawDesc = "" +
 	"\n" +
-	";waDeviceCapabilities/WAWebProtobufsDeviceCapabilities.proto\x12 WAWebProtobufsDeviceCapabilities\"\xcf\x1d\n" +
+	";waDeviceCapabilities/WAWebProtobufsDeviceCapabilities.proto\x12 WAWebProtobufsDeviceCapabilities\"\xf7\x1d\n" +
 	"\x12DeviceCapabilities\x12}\n" +
 	"\x14chatLockSupportLevel\x18\x01 \x01(\x0e2I.WAWebProtobufsDeviceCapabilities.DeviceCapabilities.ChatLockSupportLevelR\x14chatLockSupportLevel\x12e\n" +
 	"\flidMigration\x18\x02 \x01(\v2A.WAWebProtobufsDeviceCapabilities.DeviceCapabilities.LIDMigrationR\flidMigration\x12t\n" +
@@ -1205,13 +1213,14 @@ const file_waDeviceCapabilities_WAWebProtobufsDeviceCapabilities_proto_rawDesc =
 	"\x12BizAiWebOnboarding\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\rR\aversion\x1a@\n" +
 	"\x18HostWriteMutationSupport\x12$\n" +
-	"\rmutationNames\x18\x01 \x03(\tR\rmutationNames\x1a\x92\x01\n" +
+	"\rmutationNames\x18\x01 \x03(\tR\rmutationNames\x1a\xba\x01\n" +
 	"\x18NewsletterChatsMigration\x12,\n" +
 	"\x11effectiveMigrated\x18\x01 \x01(\bR\x11effectiveMigrated\x12(\n" +
 	"\x0fcountdownEndsAt\x18\x02 \x01(\x03R\x0fcountdownEndsAt\x12\x1e\n" +
 	"\n" +
 	"rolledBack\x18\x03 \x01(\bR\n" +
-	"rolledBack\x1a\xbe\x01\n" +
+	"rolledBack\x12&\n" +
+	"\x0echannelsFolder\x18\x04 \x01(\bR\x0echannelsFolder\x1a\xbe\x01\n" +
 	"\x12ReverseHistorySync\x12y\n" +
 	"\x0fenabledProducts\x18\x01 \x03(\x0e2O.WAWebProtobufsDeviceCapabilities.DeviceCapabilities.ReverseHistorySync.ProductR\x0fenabledProducts\"-\n" +
 	"\aProduct\x12\x17\n" +

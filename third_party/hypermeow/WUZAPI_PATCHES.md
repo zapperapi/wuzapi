@@ -219,6 +219,38 @@ Quando a investigação terminar, manter só o formato que o servidor aceita e r
   - `waVersion` em `store/clientpayload.go` e em `mex/spec.json` passou a `2.3000.1057415513`.
   - `BizQueryOrder` passou a ter o ID `40795156080097952`. O formato da consulta não mudou. Os
     outros IDs de consulta MEX usados aqui não mudaram.
+- **Atualização para 2.3000.1060532718:** o mesmo procedimento, com o bundle `1060532718`.
+  Mudaram 8 arquivos `.proto`, sem ajuste manual. O `waReporting` continua só com acréscimos.
+  - Dados de mensagem: `Message.upiQrImageMessage` (143, `UpiQrImageMessage`),
+    `Call.reasonForCalling` (13) e `Call.serviceCallContext` (14),
+    `EventInviteMessage.coverImageOrigin` (14), `RequestWelcomeMessageMetadata.activationVariant`
+    (4), `ChatModeFutureProof.internalPilot` (20, no `oneof trigger`),
+    `ContextInfo.PairedMediaType.AVIF_IMAGE_CHILD = 16` e
+    `MessageAssociation.AssociationType.AVIF_IMAGE_DUAL_UPLOAD = 26`.
+  - `ProtocolMessage.wasaPairingConfirm` (45, tipo `WASA_PAIRING_CONFIRM = 47`) e, em
+    `waAICommon`, `WasaPairingSuite`, `WasaPairingOffer`, `WasaPairingSuiteOffer`,
+    `WasaPairingConfirm`, `BotMetadata` 46 a 48 e `BotCapabilityType` 98 a 102. É o pareamento de
+    agente de IA; o hypermeow não envia nem trata.
+  - **Removido:** `GroupRootKeyShareEntry.expiryTimestampMS` (campo 3).
+  - App state: `SyncActionValue.teeClusterAssignmentAction` (103),
+    `channelsFolderChatPreferenceAction` (104) e `labelScheduleAction` (105), com os valores
+    correspondentes em `MutationProps`. O valor 1 de `BusinessFolderChatPreference` passou de
+    `..._AUTOMATIC` a `..._NONE`. `appstate/keys.go` ainda não tem os índices novos
+    (`channels_folder_chat_preference` e `business_folder_activation`).
+  - History sync: `HistorySync.chatModeFutureProofStates` (33), `GroupRootKey.createdTimestampMS`
+    (4) e `keySource` (5).
+  - `DeviceCapabilities.NewsletterChatsMigration.channelsFolder` (4).
+  - Pareamento por passkey com suíte pós-quântica (`waCompanionReg`): `ShortcakeSuite.XWING`,
+    `CompanionEphemeralIdentity.offeredSuite` (4), `ProloguePayload.shortcakeMessage1` (3),
+    `PrimaryEphemeralIdentity.selectedSuite` (3) e `handoffSkip` (4), e `PrimaryPayload`. Só o
+    proto entrou: `pair-passkey.go` segue montando a oferta clássica.
+  - Handshake (`waWa6` e `waCert`): `ClientHello.serverAuthProfile` (12),
+    `NoiseCertificate.altSignature` (3), `Details.altKey` (6) e `Details.certificateProfile` (8,
+    enum `CertificateProfile`). `handshake.go` não usa esses campos; no bundle, nenhum módulo fora
+    do `.pb` os lê.
+  - Plataformas `WAIL_ALEXA = 42`, `WAIL_WAI = 43` e `WAIL_WINDOWS = 44`.
+  - `waVersion` em `store/clientpayload.go` e em `mex/spec.json` passou a `2.3000.1060532718`.
+  - Nenhum ID de consulta MEX usado aqui mudou entre os bundles `1057415513` e `1060532718`.
 
 ## 11. Consultas de catálogo por HTTP
 

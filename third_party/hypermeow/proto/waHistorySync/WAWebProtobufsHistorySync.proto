@@ -62,6 +62,18 @@ message HistorySync {
 	optional OmittedConversationMetadata omittedConversationMetadata = 25;
 	optional string omittedConversationMetadataSnapshotID = 26;
 	optional bytes spieKey = 27;
+	repeated ChatModeFutureProofState chatModeFutureProofStates = 33;
+}
+
+message ChatModeFutureProofState {
+	optional string chatID = 1;
+	repeated ChatModeFutureProofRecord records = 2;
+}
+
+message ChatModeFutureProofRecord {
+	optional uint32 fpVersion = 1;
+	optional uint32 fpType = 2;
+	optional bytes fpBlob = 3;
 }
 
 message OmittedConversationMetadata {
@@ -196,9 +208,17 @@ message ConversationDraft {
 }
 
 message GroupRootKey {
+	enum KeySource {
+		UNKNOWN = 0;
+		TRUSTED = 1;
+		MEMBER = 2;
+	}
+
 	optional string keyID = 1;
 	optional bytes rootKey = 2;
 	optional bool isCurrent = 3;
+	optional int64 createdTimestampMS = 4;
+	optional KeySource keySource = 5;
 }
 
 message PhoneNumberToLIDMapping {
