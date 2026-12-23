@@ -183,6 +183,12 @@ func (cli *Client) sendAck(ctx context.Context, node *waBinary.Node, error int) 
 	attrs["to"] = node.Attrs["from"]
 	if participant, ok := node.Attrs["participant"]; ok {
 		attrs["participant"] = participant
+		// Patch do wuzapi (seção 20): no ack de recibo o próprio PN vira o próprio LID.
+		from, fromOK := node.Attrs["from"].(types.JID)
+		participantJID, participantOK := participant.(types.JID)
+		if node.Tag == "receipt" && fromOK && participantOK {
+			attrs["participant"] = cli.receiptAckParticipant(from, participantJID)
+		}
 	}
 	if recipient, ok := node.Attrs["recipient"]; ok {
 		attrs["recipient"] = recipient
@@ -236,8 +242,9 @@ func (cli *Client) MarkRead(ctx context.Context, ids []types.MessageID, timestam
 		Attrs: waBinary.Attrs{
 			"id":   ids[0],
 			"type": string(receiptType),
-			"to":   chat,
-			"t":    timestamp.Unix(),
+			// Patch do wuzapi (seção 20): conversa com o próprio número vai pelo LID.
+			"to": cli.selfLIDDeviceJID(chat),
+			"t":  timestamp.Unix(),
 		},
 	}
 	if chat.Server == types.NewsletterServer || cli.GetPrivacySettings(ctx).ReadReceipts == types.PrivacySettingNone {
@@ -305,7 +312,7 @@ func buildBaseReceipt(id string, node *waBinary.Node) waBinary.Attrs {
 }
 
 func (cli *Client) sendMessageReceipt(ctx context.Context, info *types.MessageInfo, node *waBinary.Node) {
-	attrs := buildBaseReceipt(info.ID, node)
+	attrs := cli.buildBaseReceipt(ctx, info.ID, node)
 	if info.IsFromMe {
 		attrs["type"] = string(types.ReceiptTypeSender)
 		if info.Type == "peer_msg" {

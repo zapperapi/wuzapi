@@ -513,6 +513,31 @@ Quando a investigação terminar, manter só o formato que o servidor aceita e r
   auto-reconnect; `<failure reason="401">` continua emitindo só `LoggedOut`; `<stream:error
   code="503">` emite o evento com `Stream = true`.
 
+## 20. Próprio LID em recibos, acks, logout e consultas de perfil
+
+- **Arquivos:** `selflid.go` (novo), `selflid_test.go` (novo), `receipt.go` (`sendAck`, `MarkRead`
+  e `sendMessageReceipt`), `retry.go` (`sendRetryReceipt`), `client.go` (`Logout`) e `user.go`
+  (`GetBusinessProfile` e `GetProfilePictureInfo`).
+- **Problema:** o hypermeow devolvia nos recibos os JIDs como chegavam e consultava contatos por
+  PN. O WhatsApp Web 2.3000.1060532718 troca o próprio PN pelo próprio LID nesses pontos. Não há
+  recusa conhecida do servidor; a diferença é só de fidelidade ao cliente oficial.
+- **Mudança**, pelas regras de cada módulo do Web:
+  - **Recibos de entrega e de retry** (`WAWebSelfLidReceiptUtils.resolveSelfLidReceiptWids`): `to`
+    com o próprio PN vira o próprio LID, com o mesmo aparelho. `recipient` com o próprio PN vira o
+    próprio LID; com `to` sendo a própria conta, o `recipient` em PN vira o LID conhecido do
+    contato. Se o par ficaria com um lado em PN e o outro em LID, os dois voltam como vieram.
+  - **Recibo de leitura e de reprodução** (`MarkRead`): só o `to` com o próprio PN é convertido.
+    A migração de PN para LID da conversa com terceiros (`WAWebPnlessStanzaMigration`) não entrou.
+  - **Ack de recibo** (`WAWebReceiptAck`): com `from` fora de PN, o `participant` com o próprio PN
+    vira o próprio LID. O ack de mensagem não muda.
+  - **Logout** (`WAWebUnpairDeviceJob`): o `jid` do `remove-companion-device` é o LID com o
+    aparelho; sem LID próprio, segue o PN.
+  - **Foto de perfil** (`WAWebGetProfilePicJob`) e **perfil comercial**
+    (`WAWebQueryBusinessProfileJob`): o próprio número vai pelo próprio LID e o contato em PN vai
+    pelo LID conhecido. Sem mapeamento, vale o PN. `GetBusinessProfile` devolve o JID que foi
+    pedido, como o Web. A consulta de LID por usync antes da foto (justknob `1147`) não entrou.
+- **Sem conversão:** grupos, canais, bots, contas hospedadas e JIDs que já estão em LID.
+
 ## Como atualizar a base
 
 1. Trocar o conteúdo desta pasta pela nova versão do fork.

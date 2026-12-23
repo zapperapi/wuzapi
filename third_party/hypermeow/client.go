@@ -773,6 +773,12 @@ func (cli *Client) Logout(ctx context.Context) error {
 	if ownID.IsEmpty() {
 		return ErrNotLoggedIn
 	}
+	// Patch do wuzapi (seção 20): o Web identifica o aparelho pelo LID e só cai
+	// para o PN quando não conhece o próprio LID.
+	deviceJID := ownID
+	if ownLID := cli.getOwnLID(); !ownLID.IsEmpty() {
+		deviceJID = types.JID{User: ownLID.User, Server: types.HiddenUserServer, Device: ownID.Device}
+	}
 	_, err := cli.sendIQ(ctx, infoQuery{
 		Namespace: "md",
 		Type:      "set",
@@ -780,7 +786,7 @@ func (cli *Client) Logout(ctx context.Context) error {
 		Content: []waBinary.Node{{
 			Tag: "remove-companion-device",
 			Attrs: waBinary.Attrs{
-				"jid":    ownID,
+				"jid":    deviceJID,
 				"reason": "user_initiated",
 			},
 		}},

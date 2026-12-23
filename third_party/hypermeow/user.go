@@ -632,7 +632,8 @@ func (cli *Client) GetBusinessProfile(ctx context.Context, jid types.JID) (*type
 			Content: []waBinary.Node{{
 				Tag: "profile",
 				Attrs: waBinary.Attrs{
-					"jid": jid,
+					// Patch do wuzapi (seção 20): contato em PN é consultado pelo LID.
+					"jid": cli.peerQueryJID(ctx, jid),
 				},
 			}},
 		}},
@@ -644,7 +645,15 @@ func (cli *Client) GetBusinessProfile(ctx context.Context, jid types.JID) (*type
 	if !ok {
 		return nil, &ElementMissingError{Tag: "business_profile", In: "response to business profile query"}
 	}
-	return cli.parseBusinessProfile(&node)
+	profile, err := cli.parseBusinessProfile(&node)
+	if err != nil {
+		return nil, err
+	}
+	// A resposta vem com o JID do fio; quem chamou recebe o que pediu.
+	if profile.JID.ToNonAD() == cli.peerQueryJID(ctx, jid).ToNonAD() {
+		profile.JID = jid
+	}
+	return profile, nil
 }
 
 func (cli *Client) GetUserDevicesContext(ctx context.Context, jids []types.JID) ([]types.JID, error) {
@@ -764,7 +773,8 @@ func (cli *Client) GetProfilePictureInfo(ctx context.Context, jid types.JID, par
 		}}
 	} else {
 		to = types.ServerJID
-		target = jid
+		// Patch do wuzapi (seção 20): o alvo vai pelo LID quando ele é conhecido.
+		target = cli.peerQueryJID(ctx, jid)
 
 		if !params.CommonGID.IsEmpty() {
 			attrs["common_gid"] = params.CommonGID
